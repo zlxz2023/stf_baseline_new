@@ -6,7 +6,6 @@ start_up:
   resume_epoch: 0   # default to zero, if use the 'resume' mode, users need to set the epoch to resume.
 
   model_name:   D2STGNN                                   # model name
-  device:       cuda:0
   load_pkl:     False                                     # load serialized dataloader
 
 # Data Processing

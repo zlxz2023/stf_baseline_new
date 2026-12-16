@@ -11,7 +11,7 @@ def model_inference(model, inputs):
     for split in ("val_loader", "test_loader"):
         predictions, labels = [], []
         for x, y in inputs[split]:
-            predictions.append(model(x[..., :1].to(device)).cpu())
+            predictions.append(model(x[..., :1].to(device))[..., -1:].cpu())
             labels.append(y[..., :1])
         results.append(evaluation(torch.cat(labels).numpy(), torch.cat(predictions).numpy(),
                                   {"mean": scaler.mean, "std": scaler.std}))

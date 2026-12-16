@@ -1,6 +1,7 @@
 import time
 import os
 import shutil
+from pathlib import Path
 
 def clock(func):
     r"""
@@ -31,16 +32,17 @@ class TrainLogger():
     """
     
     def __init__(self, model_name, dataset):
-        path        = 'log/'
-        cur_time    = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+        source = Path(__file__).resolve().parents[1]
+        path = 'log/'
+        cur_time    = time.strftime("%Y-%m-%d %H-%M-%S", time.localtime())
         cur_time    = cur_time.replace(" ", "-")
         # mkdir
         os.makedirs(path + cur_time)
         # pwd = os.getcwd() + "/"
         # copy model files
-        shutil.copytree('models',  path + cur_time + "/models")      # copy models
-        shutil.copytree('configs',  path + cur_time + "/configs")      # copy models
-        shutil.copyfile('main.py',  path + cur_time + "/main.py")      # copy models
+        shutil.copytree(source / 'models',  path + cur_time + "/models")      # copy models
+        shutil.copytree(source / 'configs',  path + cur_time + "/configs")      # copy models
+        shutil.copyfile(source / 'main.py',  path + cur_time + "/main.py")      # copy models
         # backup model parameters
         try:
             shutil.copyfile('output/' + model_name + "_" + dataset + ".pt", path + cur_time + "/"  + model_name + "_" + dataset + ".pt")

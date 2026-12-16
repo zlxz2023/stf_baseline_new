@@ -4,8 +4,8 @@ import os
 import time
 import copy
 import numpy as np
-from lib.logger import get_logger
-from lib.metrics import All_Metrics
+from baseline_reporting import logger, report_test
+
 
 class Trainer(object):
     def __init__(self, model, loss, optimizer, train_loader, val_loader, test_loader,
@@ -23,12 +23,8 @@ class Trainer(object):
         self.train_per_epoch = len(train_loader)
         if val_loader != None:
             self.val_per_epoch = len(val_loader)
-        self.best_path = os.path.join(self.args.log_dir, 'best_model.pth')
-        self.loss_figure_path = os.path.join(self.args.log_dir, 'loss.png')
-        #log
-        if os.path.isdir(args.log_dir) == False and not args.debug:
-            os.makedirs(args.log_dir, exist_ok=True)
-        self.logger = get_logger(args.log_dir, name=args.model, debug=args.debug)
+        self.best_path = args.checkpoint
+        self.logger = logger
         self.logger.info('Experiment log path in: {}'.format(args.log_dir))
         #if not args.debug:
         #self.logger.info("Argument: %r", args)
@@ -185,14 +181,7 @@ class Trainer(object):
             y_pred = scaler.inverse_transform(torch.cat(y_pred, dim=0))
         np.save('./{}_true.npy'.format(args.dataset), y_true.cpu().numpy())
         np.save('./{}_pred.npy'.format(args.dataset), y_pred.cpu().numpy())
-        for t in range(y_true.shape[1]):
-            mae, rmse, mape, _, _ = All_Metrics(y_pred[:, t, ...], y_true[:, t, ...],
-                                                args.mae_thresh, args.mape_thresh)
-            logger.info("Horizon {:02d}, MAE: {:.2f}, RMSE: {:.2f}, MAPE: {:.4f}%".format(
-                t + 1, mae, rmse, mape*100))
-        mae, rmse, mape, _, _ = All_Metrics(y_pred, y_true, args.mae_thresh, args.mape_thresh)
-        logger.info("Average Horizon, MAE: {:.2f}, RMSE: {:.2f}, MAPE: {:.4f}%".format(
-                    mae, rmse, mape*100))
+        report_test(y_pred, y_true)
 
     @staticmethod
     def _compute_sampling_threshold(global_step, k):

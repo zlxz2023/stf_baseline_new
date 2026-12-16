@@ -1,0 +1,90 @@
+"""Run all baseline configs with one active training process per GPU.
+
+    python run_batch.py --gpus 0 1
+    python run_batch.py --gpus 0,1 --dry-run
+"""
+import argparse
+from collections import deque
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parent
+
+
+def schedule(configs, gpus):
+    pending = deque(configs)
+    active = {}
+    failed = []
+    try:
+        while pending or active:
+            for gpu in gpus:
+                if gpu in active:
+                    process, config = active[gpu]
+                    code = process.poll()
+                    if code is None:
+                        continue
+                    del active[gpu]
+                    if code:
+                        failed.append((config, code))
+                if pending:
+                    config = pending.popleft()
+                    command = [sys.executable, "-u", str(ROOT / "run_baseline.py"),
+                               "--config", str(config), "--device", f"cuda:{gpu}"]
+                    # Inherit stdout and stderr. Only the training process manages logs.
+                    active[gpu] = (subprocess.Popen(command, cwd=ROOT), config)
+            if active:
+                time.sleep(0.2)
+    finally:
+        for process, _ in active.values():
+            if process.poll() is None:
+                process.terminate()
+        for process, _ in active.values():
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+    return failed
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--gpus", nargs="+", default=["0"],
+                        help="Visible GPU indices, e.g. 0 1 or 0,1 (default 0)")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="List queued configs without starting training or requiring CUDA")
+    args = parser.parse_args()
+    try:
+        gpus = [int(item) for group in args.gpus for item in group.split(",")]
+    except ValueError:
+        parser.error("GPU indices must be integers")
+    if min(gpus) < 0 or len(set(gpus)) != len(gpus):
+        parser.error("GPU indices must be distinct and non-negative")
+
+    configs = sorted(p for p in (ROOT / "configs").rglob("*")
+                     if p.is_file() and p.suffix.lower() in {".yaml", ".yml"})
+    if not configs:
+        parser.error("No YAML files found under configs/")
+    if args.dry_run:
+        print(f"{len(configs)} tasks, GPUs {gpus}")
+        for config in configs:
+            print(config.relative_to(ROOT))
+        return 0
+
+    import torch
+    count = torch.cuda.device_count()
+    if any(gpu >= count for gpu in gpus):
+        parser.error(f"Requested GPUs {gpus}, but only {count} CUDA devices are visible")
+    try:
+        failed = schedule(configs, gpus)
+    except KeyboardInterrupt:
+        return 130
+    for config, code in failed:
+        print(f"{config.relative_to(ROOT)} exited with code {code}", file=sys.stderr)
+    return int(bool(failed))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -8,7 +8,6 @@ start_up:
   # ============================================================================= #
 
   model_name:   D2STGNN                                   # model name
-  device:       cuda:0
   load_pkl:     False                                     # load serialized dataloader
 
 # Data Processing

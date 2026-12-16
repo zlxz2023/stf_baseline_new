@@ -3,7 +3,7 @@
 import pickle
 import os
 import numpy as np
-from utils.cal_adj import *
+from .cal_adj import *
 
 def load_pickle(pickle_file):
     r"""

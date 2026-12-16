@@ -1,41 +1,38 @@
-# 统一数据加载
+# Baseline 数据加载与运行
 
-从仓库根目录执行 `python run_baseline.py --config configs/experiment.yaml`。也可以用原训练脚本加同样的 `--config` 参数，此时可省略 model。Graph-WaveNet-master/test.py 强制使用测试模式。旧版各项目的配置结构需要转换。
+从仓库根目录运行 `python run_baseline.py --config configs/experiment.yaml`。也可在各模型的原入口传入 `--config`，此时可省略 model。根入口按模型选择原脚本，训练、验证、测试和指标均由各项目执行。
 
 ```yaml
 model: AGCRN
 data:
   dataset_dir: datasets/PEMS08
-  train_val_test_ratio: [0.6, 0.2, 0.2]
+  train_val_test_ratio: [0.7, 0.1, 0.2]
   input_len: 12
   output_len: 12
-  batch_size: 32
+  batch_size: 64
   shuffle: true
   num_workers: 0
+mode: train
 model_args:
   rnn_units: 64
-mode: train
-device: cpu
-seed: 42
-epochs: 100
-lr: 0.001
-weight_decay: 0.0
-patience: 15
-clip_grad: null
 ```
 
-data 直接传给 data.get_dataloader。只需指定前五项。dataset_dir 和可选 checkpoint 路径相对仓库根目录，图文件相对 dataset_dir。默认权重路径为 checkpoints/<模型>/<数据集>_<输入步数>_<预测步数>.pt。不同实验如需保留多个权重请分别指定 checkpoint。mode 设为 test 可直接评估。
+data 传入 data.get_dataloader。dataset_dir 和显式 checkpoint 相对仓库根目录，graph.adj 和 graph.semantic 相对数据集目录。节点数和窗口长度从加载结果获取。各模型沿用自身随机种子和批次顺序。使用相同 data 可保证划分、标准化和滑窗一致。
 
-共用 Adam、标准化数值通道的 L1 损失、原尺度验证 MAE 早停和 utils.metric 的 MAE、RMSE、WMAPE（忽略原尺度为零的目标）。原训练入口的独立调度器、课程学习等策略不会启用。model_args 只放模型超参数，节点数、输入输出维度和窗口长度由数据决定。
+模型结构参数放在 model_args。训练选项默认在顶层，D2STGNN 使用 optim_args。可用 epochs 覆盖轮数。
 
-| model | 输入与配置 |
+| model | 训练配置 |
 | --- | --- |
-| AGCRN | 数值。支持 rnn_units、num_layers、embed_dim、cheb_k、default_graph |
-| D2STGNN | 数值和日历。使用双向转移图。支持 num_hidden、node_hidden、time_emb_dim、dropout、k_t、k_s、gap、steps_per_day。input_len > 5 × (k_t - 1)，output_len 须为 gap 的倍数，默认 gap 为 3 |
-| Graph-WaveNet | 数值和日内时间。graph.adjtype 默认为 doubletransition。无静态图时显式设置 graph.use_static 为 false，保留自适应图 |
-| HimNet | 历史三通道和未来日历。训练时支持教师强制 |
-| ST-Norm | 数值。默认开启 snorm_bool 与 tnorm_bool |
-| STAEformer | 历史三通道，可配置嵌入维度和注意力层数 |
-| STGODE | 历史三通道。需要 torchdiffeq 和空间图。可指定 graph.semantic 为仅用训练数据生成的 N×N 语义邻接矩阵 .npy，需自行核对节点顺序、数据划分和图的来源。省略时需要 fastdtw，使用训练段计算，可配置 steps_per_day、sigma1 和 thres1 |
+| AGCRN | loss_func、real_value、lr_init、lr_decay、lr_decay_step（整数列表）、early_stop_patience、grad_norm。沿用 PEMS08 或 PEMS04 的默认值。debug 默认 true，设为 false 可在 log_dir 下保存 best_model.pth |
+| D2STGNN | 从原 configs 下的同名 YAML 读取默认值，用 optim_args 覆盖 lrate、lr_sche_steps、warm_epochs、if_cl、cl_epochs、patience 等。无对应文件时需提供完整 model_args 和 optim_args。保留原脚本的轮次上界，训练从 1 到 epochs - 1。恢复训练用 mode 为 resume 并指定 start_up.resume_epoch |
+| Graph-WaveNet | learning_rate、weight_decay、save。原布尔开关默认关闭，完整图模型需在 model_args 中启用 gcn_bool 和 addaptadj。randomadj 控制自适应图初始化，aptonly 控制仅使用自适应图。graph.use_static 为 false 时跳过静态图文件 |
+| HimNet | 读取原 HimNet.yaml 对应数据集配置。支持 loss、lr、milestones、clip_grad、early_stop，教师强制由 model_args.use_teacher_forcing 控制 |
+| STAEformer | 读取原 STAEformer.yaml 对应数据集配置。支持 lr、milestones、lr_decay_rate、clip_grad、early_stop。新数据集需指定 loss（huber 或 masked_mae）、lr 和 milestones |
+| ST-Norm | lr、version。model_args 可设置 channels、layers、snorm_bool、tnorm_bool。每 10 轮按验证集各预测步 RMSE 之和选模 |
+| STGODE | lr、seed、log。保留 AdamW、SmoothL1Loss、StepLR 和验证集 RMSE 选模 |
 
-空间图统一通过 data.load_adj 加载，graph.adj 默认 adj_mx.pkl。节点顺序应与 data.csv 一致。HimNet、STAEformer、D2STGNN、STGODE 的 model_args.steps_per_day 默认 288，小时数据可设为 24。
+测试时设置 mode 为 test 并提供对应模型的 checkpoint。Graph-WaveNet 可使用 test.py。训练保存规则沿用各项目，AGCRN 测试需指向实际生成的 best_model.pth。
+
+空间图使用 data.load_adj，graph.adj 默认 adj_mx.pkl。D2STGNN 要求 output_len 是 gap 的倍数，input_len 大于 5 × (k_t - 1)。STGODE 依赖 torchdiffeq，可指定 graph.semantic 为仅用训练段生成的语义邻接矩阵 .npy，需核对其节点顺序及划分。未指定时需要 fastdtw，使用训练段和 model_args 中的 steps_per_day、sigma1、thres1 计算。
+
+设备由启动参数 `--device cpu` 或 `--device cuda:0` 指定，默认优先使用 CUDA，不可用时使用 CPU。

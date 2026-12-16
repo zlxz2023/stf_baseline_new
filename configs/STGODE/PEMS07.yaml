@@ -1,0 +1,20 @@
+# Requires fastdtw or a training-only graph.semantic .npy file.
+model: STGODE
+mode: train
+data:
+  dataset_dir: datasets/PEMS07
+  train_val_test_ratio: [0.7, 0.1, 0.2]
+  input_len: 12
+  output_len: 12
+  batch_size: 16
+  shuffle: true
+  num_workers: 0
+graph:
+  adj: adj_mx.pkl
+model_args:
+  steps_per_day: 288
+  sigma1: 0.1
+  thres1: 0.6
+seed: 2
+epochs: 200
+lr: 0.002
