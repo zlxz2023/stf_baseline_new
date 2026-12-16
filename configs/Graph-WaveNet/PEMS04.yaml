@@ -16,7 +16,7 @@ model_args:
   gcn_bool: true
   addaptadj: true
   aptonly: false
-  randomadj: false
+  randomadj: true
   in_dim: 2
   nhid: 32
   dropout: 0.3

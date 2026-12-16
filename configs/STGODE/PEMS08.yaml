@@ -1,4 +1,3 @@
-# Verify that temadj.npy uses only the training split and matches the CSV node order.
 model: STGODE
 mode: train
 data:
@@ -11,7 +10,6 @@ data:
   num_workers: 0
 graph:
   adj: adj_mx.pkl
-  semantic: temadj.npy
 model_args:
   steps_per_day: 288
   sigma1: 0.1

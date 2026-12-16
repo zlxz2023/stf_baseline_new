@@ -87,12 +87,12 @@ def main(args):
     mean, std = loaders["scaler"].mean, loaders["scaler"].std
     ds = train_loader.dataset
     sp_matrix, = spatial_graph(ds, args.graph, "raw")
-    if "semantic" in args.graph:
-        dtw_matrix = np.load(Path(ds.dataset_dir) / args.graph["semantic"])
-        if dtw_matrix.shape != sp_matrix.shape:
-            raise ValueError("Semantic graph must match spatial graph dimensions")
-    else:
-        dtw_matrix = graph_utils.semantic_graph(data, **args.model_args)
+    if not np.array_equal(sp_matrix, sp_matrix.T):
+        # Keep one-way edges at their original weight in both directions.
+        sp_matrix = np.maximum(sp_matrix, sp_matrix.T)
+        logger.info("Symmetrized spatial adjacency using max(A, A.T)")
+    logger.info("Building DTW graph from %d training time steps", len(data))
+    dtw_matrix = graph_utils.semantic_graph(data, **args.model_args)
     A_sp_wave = get_normalized_adj(sp_matrix).to(device)
     A_se_wave = get_normalized_adj(dtw_matrix).to(device)
 

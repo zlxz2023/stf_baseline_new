@@ -1,4 +1,3 @@
-# Requires fastdtw or a training-only graph.semantic .npy file.
 model: STGODE
 mode: train
 data:

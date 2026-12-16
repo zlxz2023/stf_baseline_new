@@ -6,7 +6,7 @@ def semantic_graph(train_data, steps_per_day=288, sigma1=0.1, thres1=0.6):
     try:
         from fastdtw import fastdtw
     except ImportError as exc:
-        raise ImportError('STGODE requires fastdtw or graph.semantic (training-only adjacency .npy)') from exc
+        raise ImportError("STGODE requires fastdtw to build the training-set DTW graph") from exc
 
     nodes = train_data.shape[1]
     days = len(train_data) // steps_per_day

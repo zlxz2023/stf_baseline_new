@@ -24,7 +24,7 @@ model_args:
   rnn_units: 64
 ```
 
-data 传入 data.get_dataloader。dataset_dir 和显式 checkpoint 相对仓库根目录，graph.adj 和 graph.semantic 相对数据集目录。节点数和窗口长度从加载结果获取。各模型沿用自身随机种子和批次顺序。使用相同 data 可保证划分、标准化和滑窗一致。
+data 传入 data.get_dataloader。dataset_dir 和显式 checkpoint 相对仓库根目录，graph.adj 相对数据集目录。节点数和窗口长度从加载结果获取。各模型沿用自身随机种子和批次顺序。使用相同 data 可保证划分、标准化和滑窗一致。
 
 模型结构参数放在 model_args。训练选项默认在顶层，D2STGNN 使用 optim_args。可用 epochs 覆盖轮数。
 
@@ -40,6 +40,8 @@ data 传入 data.get_dataloader。dataset_dir 和显式 checkpoint 相对仓库�
 
 测试时设置 mode 为 test 并提供对应模型的 checkpoint。Graph-WaveNet 可使用 test.py。训练保存规则沿用各项目，AGCRN 测试需指向实际生成的 best_model.pth。
 
-空间图使用 data.load_adj，graph.adj 默认 adj_mx.pkl。D2STGNN 要求 output_len 是 gap 的倍数，input_len 大于 5 × (k_t - 1)。STGODE 依赖 torchdiffeq，可指定 graph.semantic 为仅用训练段生成的语义邻接矩阵 .npy，需核对其节点顺序及划分。未指定时需要 fastdtw，使用训练段和 model_args 中的 steps_per_day、sigma1、thres1 计算。
+空间图使用 data.load_adj，graph.adj 默认 adj_mx.pkl。D2STGNN 要求 output_len 是 gap 的倍数，input_len 大于 5 × (k_t - 1)。
+
+STGODE 依赖 torchdiffeq 和 fastdtw。空间图在归一化前检查对称性，仅对非对称矩阵取逐元素最大值 max(A, A.T)。语义图每次只用训练集第一个通道，按 steps_per_day 计算完整天的平均日曲线，再用 FastDTW（radius=6）、距离标准化、高斯核（sigma1）和阈值（thres1）构图。无需 distance.csv 或 temadj.npy。
 
 设备由启动参数 `--device cpu` 或 `--device cuda:0` 指定，默认优先使用 CUDA，不可用时使用 CPU。
