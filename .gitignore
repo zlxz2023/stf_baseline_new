@@ -1,0 +1,46 @@
+# Local datasets at any depth. Keep loaders and preparation scripts.
+**/datasets/**
+**/data/**
+!**/datasets/**/
+!**/data/**/
+!**/datasets/**/*.py
+!**/data/**/*.py
+!**/datasets/**/*.yaml
+!**/data/**/*.yaml
+!**/datasets/**/*.yml
+!**/data/**/*.yml
+
+# Data exports, adjacency matrices and archives outside dataset folders
+*.csv
+*.tsv
+*.npy
+*.npz
+*.pkl
+*.pickle
+*.h5
+*.hdf5
+*.nc
+*.parquet
+*.feather
+*.jsonl
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+
+# Local training artifacts
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.log
+runs/
+wandb/
+
+# Python caches and temporary files
+__pycache__/
+*.py[cod]
+.DS_Store
+/tmp????????/
