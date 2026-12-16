@@ -15,7 +15,6 @@ model_args:
   rnn_units: 64
   num_layers: 2
   cheb_k: 2
-seed: 10
 epochs: 100
 loss_func: mae
 real_value: true

@@ -18,10 +18,22 @@ SCRIPTS = {
 }
 
 
+DEFAULT_SEED = 2026
+
+
+def seed_value(value):
+    seed = int(value)
+    if not 0 <= seed < 2**32:
+        raise argparse.ArgumentTypeError("seed must be between 0 and 4294967295")
+    return seed
+
+
 def options(expected=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--device", help="cpu, cuda, or cuda:N (default: auto)")
+    parser.add_argument("--seed", type=seed_value, default=DEFAULT_SEED,
+                        help="Random seed (default: %(default)s)")
     args = parser.parse_args()
     path = args.config.resolve()
     cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -30,6 +42,7 @@ def options(expected=None):
     name = cfg.setdefault("model", expected)
     if name not in SCRIPTS or (expected and expected != name):
         parser.error(f"Expected model {expected or list(SCRIPTS)}")
+    cfg["seed"] = args.seed
     cfg.setdefault("model_args", {})
     cfg.setdefault("graph", {})
     if args.device is None:
@@ -42,6 +55,13 @@ def options(expected=None):
     cfg["dataset"] = Path(cfg["data"]["dataset_dir"]).name
     if expected is not None:
         from baseline_reporting import start_run
+        import random
+        import numpy as np
+        import torch
+
+        random.seed(args.seed)
+        np.random.seed(args.seed)
+        torch.manual_seed(args.seed)
         start_run(cfg)
     return cfg
 

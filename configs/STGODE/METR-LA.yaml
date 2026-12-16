@@ -16,6 +16,5 @@ model_args:
   steps_per_day: 288
   sigma1: 0.1
   thres1: 0.6
-seed: 2
 epochs: 200
 lr: 0.002

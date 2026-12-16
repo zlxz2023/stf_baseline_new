@@ -10,6 +10,8 @@ import subprocess
 import sys
 import time
 
+from run_baseline import DEFAULT_SEED, seed_value
+
 ROOT = Path(__file__).resolve().parent
 
 
@@ -18,7 +20,7 @@ def show_status(gpu, config, status):
     print(f"[{time.strftime('%H:%M:%S')}] GPU {gpu} | {task} | {status}", flush=True)
 
 
-def schedule(configs, gpus):
+def schedule(configs, gpus, seed=DEFAULT_SEED):
     pending = deque(configs)
     active = {}
     failed = []
@@ -38,7 +40,8 @@ def schedule(configs, gpus):
                 if pending:
                     config = pending.popleft()
                     command = [sys.executable, "-u", str(ROOT / "run_baseline.py"),
-                               "--config", str(config), "--device", f"cuda:{gpu}"]
+                               "--config", str(config), "--device", f"cuda:{gpu}",
+                               "--seed", str(seed)]
                     # Keep concurrent training output and progress bars off the terminal.
                     process = subprocess.Popen(
                         command, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
@@ -70,6 +73,8 @@ def main():
                         help="Only run matching config names, e.g. PEMS08 METR-LA KnowAir-BTHSA")
     parser.add_argument("--dry-run", action="store_true",
                         help="List queued configs without starting training or requiring CUDA")
+    parser.add_argument("--seed", type=seed_value, default=DEFAULT_SEED,
+                        help="Random seed for every task (default: %(default)s)")
     args = parser.parse_args()
     try:
         gpus = [int(item) for group in args.gpus for item in group.split(",")]
@@ -98,7 +103,7 @@ def main():
     if not configs:
         parser.error("No YAML configs match the selected models and datasets")
     if args.dry_run:
-        print(f"{len(configs)} tasks, GPUs {gpus}")
+        print(f"{len(configs)} tasks, GPUs {gpus}, seed {args.seed}")
         for config in configs:
             print(config.relative_to(ROOT))
         return 0
@@ -108,7 +113,7 @@ def main():
     if any(gpu >= count for gpu in gpus):
         parser.error(f"Requested GPUs {gpus}, but only {count} CUDA devices are visible")
     try:
-        failed = schedule(configs, gpus)
+        failed = schedule(configs, gpus, args.seed)
     except KeyboardInterrupt:
         return 130
     for config, code in failed:

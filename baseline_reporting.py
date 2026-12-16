@@ -29,8 +29,8 @@ def start_run(cfg):
     logger.propagate = False
     filename = datetime.now().strftime("%Y%m%d_%H%M%S_%f.log")
     get_logger(log_dir, logger.name, filename)
-    logger.info("Model=%s dataset=%s mode=%s device=%s checkpoint=%s",
-                cfg["model"], cfg["dataset"], cfg["mode"], cfg["device"], cfg["checkpoint"])
+    logger.info("Model=%s dataset=%s mode=%s device=%s seed=%s checkpoint=%s",
+                cfg["model"], cfg["dataset"], cfg["mode"], cfg["device"], cfg["seed"], cfg["checkpoint"])
 
 
 def print_log(*values, log=None, end="\n"):

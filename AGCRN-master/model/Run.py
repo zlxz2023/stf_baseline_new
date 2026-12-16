@@ -41,7 +41,7 @@ if __name__ == "__main__":
     ds = loaders["train_loader"].dataset
     pems08 = cfg["dataset"].upper() in ("PEMS08", "PEMSD8")
     params = dict(debug=True, input_dim=1, default_graph=True, embed_dim=2 if pems08 else 10,
-                  rnn_units=64, num_layers=2, cheb_k=2, loss_func="mae", seed=12 if pems08 else 10,
+                  rnn_units=64, num_layers=2, cheb_k=2, loss_func="mae",
                   epochs=100, lr_init=cfg.get("lr", 0.003), lr_decay=False, lr_decay_rate=0.3,
                   lr_decay_step=[5, 20, 40, 70], early_stop=True, early_stop_patience=15,
                   grad_norm=False, max_grad_norm=5, teacher_forcing=False, tf_decay_steps=2000,
@@ -76,7 +76,7 @@ if __name__ == "__main__":
 
     #init loss function, optimizer
     if args.loss_func == 'mask_mae':
-        loss = masked_mae_loss(None if args.real_value else scaler, mask_value=0.0)
+        loss = masked_mae_loss(scaler, mask_value=0.0)
     elif args.loss_func == 'mae':
         loss = torch.nn.L1Loss().to(args.device)
     elif args.loss_func == 'mse':

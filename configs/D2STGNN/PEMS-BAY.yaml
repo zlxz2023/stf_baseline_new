@@ -10,7 +10,6 @@ data:
   num_workers: 0
 graph:
   adj: adj_mx.pkl
-seed: 0
 model_args:
   num_hidden: 32
   node_hidden: 12

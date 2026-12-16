@@ -218,8 +218,8 @@ if __name__ == "__main__":
     cfg.update(user)
     if "epochs" in user:
         cfg["max_epochs"] = user["epochs"]
-    args = SimpleNamespace(seed=cfg.get("seed", None), compile=cfg.get("compile", False))
-    seed_everything(args.seed if args.seed is not None else torch.randint(1000, (1,)))
+    args = SimpleNamespace(seed=cfg["seed"], compile=cfg.get("compile", False))
+    seed_everything(args.seed)
     set_cpu_num(cfg.get("cpus", 1))
     DEVICE = torch.device(cfg["device"])
     loaders = load_data(cfg["data"])

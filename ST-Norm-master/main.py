@@ -105,7 +105,6 @@ def main():
 
 if __name__ == '__main__':
     cfg = options("ST-Norm")
-    np.random.seed(cfg.get("seed", 1337))
     torch.backends.cudnn.benchmark = True
     device = torch.device(cfg["device"])
     lr = cfg.get("lr", 0.0001)

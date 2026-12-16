@@ -26,7 +26,7 @@ load_model = train_utils.load_model
 def main():
     torch.set_num_threads(1)
     user = options("D2STGNN")
-    train_utils.set_config(user.get("seed", 0))
+    train_utils.set_config(user["seed"])
     dataset_name = user["dataset"]
     path = Path(__file__).parent / "configs" / (dataset_name + ".yaml")
     config = yaml.safe_load(path.read_text(encoding="utf8")) if path.exists() else {}

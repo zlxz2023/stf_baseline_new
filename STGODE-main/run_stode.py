@@ -141,7 +141,6 @@ def main(args):
 
 if __name__ == '__main__':
     cfg = options("STGODE")
-    cfg.setdefault("seed", 2)
     cfg.setdefault("epochs", 200)
     cfg.setdefault("lr", 0.002)
 

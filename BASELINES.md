@@ -2,6 +2,13 @@
 
 从仓库根目录运行 `python run_baseline.py --config configs/experiment.yaml`。也可在各模型的原入口传入 `--config`，此时可省略 model。根入口按模型选择原脚本，训练、验证、测试和指标均由各项目执行。
 
+单独运行和批量调度都可以通过 `--seed` 指定随机种子，默认值为 2026，允许指定 0。批量调度中的每个任务使用相同的种子。模型日志会记录实际使用的种子。
+
+```bash
+python run_baseline.py --config configs/AGCRN/KnowAir-BTHSA.yaml --device cuda:0 --seed 42
+python run_batch.py --gpus 0 1 --datasets PEMS08 METR-LA KnowAir-BTHSA --seed 42
+```
+
 ```yaml
 model: AGCRN
 data:
@@ -29,7 +36,7 @@ data 传入 data.get_dataloader。dataset_dir 和显式 checkpoint 相对仓库�
 | HimNet | 读取原 HimNet.yaml 对应数据集配置。支持 loss、lr、milestones、clip_grad、early_stop，教师强制由 model_args.use_teacher_forcing 控制 |
 | STAEformer | 读取原 STAEformer.yaml 对应数据集配置。支持 lr、milestones、lr_decay_rate、clip_grad、early_stop。新数据集需指定 loss（huber 或 masked_mae）、lr 和 milestones |
 | ST-Norm | lr、version。model_args 可设置 channels、layers、snorm_bool、tnorm_bool。每 10 轮按验证集各预测步 RMSE 之和选模 |
-| STGODE | lr、seed、log。保留 AdamW、SmoothL1Loss、StepLR 和验证集 RMSE 选模 |
+| STGODE | lr。保留 AdamW、SmoothL1Loss、StepLR 和验证集 RMSE 选模 |
 
 测试时设置 mode 为 test 并提供对应模型的 checkpoint。Graph-WaveNet 可使用 test.py。训练保存规则沿用各项目，AGCRN 测试需指向实际生成的 best_model.pth。
 
