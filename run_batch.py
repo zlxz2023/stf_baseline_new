@@ -13,6 +13,11 @@ import time
 ROOT = Path(__file__).resolve().parent
 
 
+def show_status(gpu, config, status):
+    task = f"{config.parent.name}/{config.stem}"
+    print(f"[{time.strftime('%H:%M:%S')}] GPU {gpu} | {task} | {status}", flush=True)
+
+
 def schedule(configs, gpus):
     pending = deque(configs)
     active = {}
@@ -26,6 +31,8 @@ def schedule(configs, gpus):
                     if code is None:
                         continue
                     del active[gpu]
+                    status = "完成" if code == 0 else f"失败 (退出码 {code})"
+                    show_status(gpu, config, status)
                     if code:
                         failed.append((config, code))
                 if pending:
@@ -37,6 +44,7 @@ def schedule(configs, gpus):
                         command, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
                     )
                     active[gpu] = (process, config)
+                    show_status(gpu, config, "开始")
             if active:
                 time.sleep(0.2)
     finally:
