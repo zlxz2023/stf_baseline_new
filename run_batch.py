@@ -32,8 +32,11 @@ def schedule(configs, gpus):
                     config = pending.popleft()
                     command = [sys.executable, "-u", str(ROOT / "run_baseline.py"),
                                "--config", str(config), "--device", f"cuda:{gpu}"]
-                    # Inherit stdout and stderr. Only the training process manages logs.
-                    active[gpu] = (subprocess.Popen(command, cwd=ROOT), config)
+                    # Keep concurrent training output and progress bars off the terminal.
+                    process = subprocess.Popen(
+                        command, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+                    )
+                    active[gpu] = (process, config)
             if active:
                 time.sleep(0.2)
     finally:
@@ -53,6 +56,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gpus", nargs="+", default=["0"],
                         help="Visible GPU indices, e.g. 0 1 or 0,1 (default 0)")
+    parser.add_argument("--models", nargs="+", metavar="NAME",
+                        help="Only run matching model directories, e.g. AGCRN HimNet")
+    parser.add_argument("--datasets", nargs="+", metavar="NAME",
+                        help="Only run matching config names, e.g. PEMS08 METR-LA KnowAir-BTHSA")
     parser.add_argument("--dry-run", action="store_true",
                         help="List queued configs without starting training or requiring CUDA")
     args = parser.parse_args()
@@ -67,6 +74,21 @@ def main():
                      if p.is_file() and p.suffix.lower() in {".yaml", ".yml"})
     if not configs:
         parser.error("No YAML files found under configs/")
+    models = {name.casefold() for name in args.models or []}
+    datasets = {name.casefold() for name in args.datasets or []}
+    unknown_models = models - {path.parent.name.casefold() for path in configs}
+    unknown_datasets = datasets - {path.stem.casefold() for path in configs}
+    if unknown_models:
+        parser.error("Unknown models: " + ", ".join(sorted(unknown_models)))
+    if unknown_datasets:
+        parser.error("Unknown datasets: " + ", ".join(sorted(unknown_datasets)))
+    configs = [
+        path for path in configs
+        if (not models or path.parent.name.casefold() in models)
+        and (not datasets or path.stem.casefold() in datasets)
+    ]
+    if not configs:
+        parser.error("No YAML configs match the selected models and datasets")
     if args.dry_run:
         print(f"{len(configs)} tasks, GPUs {gpus}")
         for config in configs:
