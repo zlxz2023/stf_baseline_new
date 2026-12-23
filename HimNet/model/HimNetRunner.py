@@ -29,10 +29,11 @@ class HimNetRunner():
             x = x_batch.to(self.device)
             y = y_batch.to(self.device)
 
-            y_true = y[..., [0]]
+            y_scaled = y[..., :1]
             y_cov = y[..., 1:]
 
-            output = model(x, y_cov, self.scaler.transform(y_true), self.batches_seen)
+            output = model(x, y_cov, y_scaled, self.batches_seen)
+            y_true = self.scaler.inverse_transform(y_scaled)
             y_pred = self.scaler.inverse_transform(output)
 
             self.batches_seen += 1
@@ -59,7 +60,7 @@ class HimNetRunner():
             x = x_batch.to(self.device)
             y = y_batch.to(self.device)
 
-            y_true = y[..., [0]]
+            y_true = self.scaler.inverse_transform(y[..., :1])
             y_cov = y[..., 1:]
 
             output = model(x, y_cov)
@@ -80,7 +81,7 @@ class HimNetRunner():
             x = x_batch.to(self.device)
             y = y_batch.to(self.device)
 
-            y_true = y[..., [0]]
+            y_true = self.scaler.inverse_transform(y[..., :1])
             y_cov = y[..., 1:]
 
             output = model(x, y_cov)
