@@ -19,6 +19,7 @@ from lib.utils import (
     CustomJSONEncoder,
 )
 from lib.metrics import RMSE_MAE_MAPE
+from utils.metric import metric
 from data.dataloader import get_dataloader
 from lib.losses import loss_select
 from model.HimNet import HimNet
@@ -126,20 +127,22 @@ def test_model(model, runner, testset_loader, log=None):
     y_true, y_pred = runner.predict(model, testset_loader)
     end = time.time()
 
-    rmse_all, mae_all, mape_all = RMSE_MAE_MAPE(y_true, y_pred)
-    out_str = "All Steps RMSE = %.5f, MAE = %.5f, MAPE = %.5f\n" % (
+    y_true = torch.from_numpy(y_true)
+    y_pred = torch.from_numpy(y_pred)
+    mae_all, rmse_all, wmape_all = metric(y_pred, y_true)
+    out_str = "All Steps RMSE = %.5f, MAE = %.5f, WMAPE = %.5f\n" % (
         rmse_all,
         mae_all,
-        mape_all,
+        wmape_all,
     )
     out_steps = y_pred.shape[1]
     for i in range(out_steps):
-        rmse, mae, mape = RMSE_MAE_MAPE(y_true[:, i, :], y_pred[:, i, :])
-        out_str += "Step %d RMSE = %.5f, MAE = %.5f, MAPE = %.5f\n" % (
+        mae, rmse, wmape = metric(y_pred[:, i, :], y_true[:, i, :])
+        out_str += "Step %d RMSE = %.5f, MAE = %.5f, WMAPE = %.5f\n" % (
             i + 1,
             rmse,
             mae,
-            mape,
+            wmape,
         )
 
     print_log(out_str, log=log, end="")
