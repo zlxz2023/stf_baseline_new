@@ -9,12 +9,11 @@ start_up:
 
   model_name:   D2STGNN                                   # model name
   device:       cuda:0
-  load_pkl:     False                                     # load serialized dataloader
 
 # Data Processing
 data_args:
   data_dir:       datasets/METR-LA                        # data path
-  adj_data_path:  datasets/sensor_graph/adj_mx_la.pkl     # adj data path
+  train_val_test_ratio: [0.7, 0.1, 0.2]
   adj_type:       doubletransition                        # adj type to preprocessing
 
 # Model Args

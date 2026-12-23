@@ -3,7 +3,7 @@ import math
 import torch.nn as nn
 import torch.nn.functional as F
 
-from odegcn import ODEG
+from .odegcn import ODEG
 
 
 class Chomp1d(nn.Module):
@@ -80,7 +80,7 @@ class GCN(nn.Module):
 
 
 class STGCNBlock(nn.Module):
-    def __init__(self, in_channels, out_channels, num_nodes, A_hat):
+    def __init__(self, in_channels, out_channels, num_nodes, A_hat, temporal_dim):
         """
         Args:
             in_channels: Number of input features at each node in each time step.
@@ -92,7 +92,7 @@ class STGCNBlock(nn.Module):
         self.A_hat = A_hat
         self.temporal1 = TemporalConvNet(num_inputs=in_channels,
                                    num_channels=out_channels)
-        self.odeg = ODEG(out_channels[-1], 12, A_hat, time=6)
+        self.odeg = ODEG(out_channels[-1], temporal_dim, A_hat, time=6)
         self.temporal2 = TemporalConvNet(num_inputs=out_channels[-1],
                                    num_channels=out_channels)
         self.batch_norm = nn.BatchNorm2d(num_nodes)
@@ -130,16 +130,16 @@ class ODEGCN(nn.Module):
         self.sp_blocks = nn.ModuleList(
             [nn.Sequential(
                 STGCNBlock(in_channels=num_features, out_channels=[64, 32, 64],
-                num_nodes=num_nodes, A_hat=A_sp_hat),
+                num_nodes=num_nodes, A_hat=A_sp_hat, temporal_dim=num_timesteps_input),
                 STGCNBlock(in_channels=64, out_channels=[64, 32, 64],
-                num_nodes=num_nodes, A_hat=A_sp_hat)) for _ in range(3)
+                num_nodes=num_nodes, A_hat=A_sp_hat, temporal_dim=num_timesteps_input)) for _ in range(3)
             ])
         # semantic graph
         self.se_blocks = nn.ModuleList([nn.Sequential(
                 STGCNBlock(in_channels=num_features, out_channels=[64, 32, 64],
-                num_nodes=num_nodes, A_hat=A_se_hat),
+                num_nodes=num_nodes, A_hat=A_se_hat, temporal_dim=num_timesteps_input),
                 STGCNBlock(in_channels=64, out_channels=[64, 32, 64],
-                num_nodes=num_nodes, A_hat=A_se_hat)) for _ in range(3)
+                num_nodes=num_nodes, A_hat=A_se_hat, temporal_dim=num_timesteps_input)) for _ in range(3)
             ]) 
 
         self.pred = nn.Sequential(

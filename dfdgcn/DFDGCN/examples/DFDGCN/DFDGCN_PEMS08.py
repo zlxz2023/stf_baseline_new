@@ -3,25 +3,23 @@ import sys
 
 # TODO: remove it when basicts can be installed by pip
 sys.path.append(os.path.abspath(__file__ + "/../../.."))
-import torch
 from easydict import EasyDict
 from basicts.archs import DFDGCN
-from basicts.runners import SimpleTimeSeriesForecastingRunner
-from basicts.data import TimeSeriesForecastingDataset
 from basicts.losses import masked_mae
-from basicts.utils import load_adj
+from dfdgcn_data import DFDGCNRunner, DATASETS_DIR, RUNS_DIR, load_supports
 
 
 CFG = EasyDict()
 
 # ================= general ================= #
 CFG.DESCRIPTION = "DFDGCN model configuration"
-CFG.RUNNER = SimpleTimeSeriesForecastingRunner
-CFG.DATASET_CLS = TimeSeriesForecastingDataset
+CFG.RUNNER = DFDGCNRunner
 CFG.DATASET_NAME = "PEMS08"
 CFG.DATASET_TYPE = "Traffic flow"
 CFG.DATASET_INPUT_LEN = 12
 CFG.DATASET_OUTPUT_LEN = 12
+CFG.DATASET_DIR = str(DATASETS_DIR / CFG.DATASET_NAME)
+CFG.TRAIN_VAL_TEST_RATIO = [0.6, 0.2, 0.2]
 CFG.GPU_NUM = 1
 
 # ================= environment ================= #
@@ -34,19 +32,17 @@ CFG.ENV.CUDNN.ENABLED = True
 CFG.MODEL = EasyDict()
 CFG.MODEL.NAME = "DFDGCN"
 CFG.MODEL.ARCH = DFDGCN
-adj_mx, _ = load_adj("datasets/" + CFG.DATASET_NAME +
-                     "/adj_mx.pkl", "doubletransition")
 CFG.MODEL.PARAM = {
 
 
     "num_nodes": 170,
-    "supports": [torch.tensor(i) for i in adj_mx],
+    "supports": load_supports(CFG.DATASET_DIR),
     "dropout": 0.3,
     "gcn_bool": True,
     "addaptadj": True,
     "aptinit": None,
     "in_dim": 2,
-    "out_dim": 12,
+    "out_dim": CFG.DATASET_OUTPUT_LEN,
     "residual_channels": 32,
     "dilation_channels": 32,
     "skip_channels": 256,
@@ -55,7 +51,7 @@ CFG.MODEL.PARAM = {
     "blocks": 4,
     "layers": 2,
     "a": 1,
-    "seq_len": 12,
+    "seq_len": CFG.DATASET_INPUT_LEN,
     "affine": True,
     "fft_emb": 10,
     "identity_emb": 10,
@@ -86,46 +82,15 @@ CFG.TRAIN.CLIP_GRAD_PARAM = {
     "max_norm": 5.0
 }
 CFG.TRAIN.NUM_EPOCHS = 200
-CFG.TRAIN.CKPT_SAVE_DIR = os.path.join(
-    "checkpoints",
-    "_".join([CFG.MODEL.NAME, str(CFG.TRAIN.NUM_EPOCHS)])
-)
-# train data
-CFG.TRAIN.DATA = EasyDict()
+CFG.TRAIN.CKPT_SAVE_DIR = str(RUNS_DIR / "checkpoints" / CFG.MODEL.NAME / CFG.DATASET_NAME)
 CFG.TRAIN.NULL_VAL = 0.0
-# read data
-CFG.TRAIN.DATA.DIR = "datasets/" + CFG.DATASET_NAME
-# dataloader args, optional
+# Shared batch size and worker count for all three splits.
+CFG.TRAIN.DATA = EasyDict()
 CFG.TRAIN.DATA.BATCH_SIZE = 64
-CFG.TRAIN.DATA.PREFETCH = False
 CFG.TRAIN.DATA.SHUFFLE = True
-CFG.TRAIN.DATA.NUM_WORKERS = 2
-CFG.TRAIN.DATA.PIN_MEMORY = False
+CFG.TRAIN.DATA.NUM_WORKERS = 0
 
-# ================= validate ================= #
 CFG.VAL = EasyDict()
 CFG.VAL.INTERVAL = 1
-# validating data
-CFG.VAL.DATA = EasyDict()
-# read data
-CFG.VAL.DATA.DIR = "datasets/" + CFG.DATASET_NAME
-# dataloader args, optional
-CFG.VAL.DATA.BATCH_SIZE = 64
-CFG.VAL.DATA.PREFETCH = False
-CFG.VAL.DATA.SHUFFLE = False
-CFG.VAL.DATA.NUM_WORKERS = 2
-CFG.VAL.DATA.PIN_MEMORY = False
-
-# ================= test ================= #
 CFG.TEST = EasyDict()
 CFG.TEST.INTERVAL = 1
-# test data
-CFG.TEST.DATA = EasyDict()
-# read data
-CFG.TEST.DATA.DIR = "datasets/" + CFG.DATASET_NAME
-# dataloader args, optional
-CFG.TEST.DATA.BATCH_SIZE = 64
-CFG.TEST.DATA.PREFETCH = False
-CFG.TEST.DATA.SHUFFLE = False
-CFG.TEST.DATA.NUM_WORKERS = 2
-CFG.TEST.DATA.PIN_MEMORY = False

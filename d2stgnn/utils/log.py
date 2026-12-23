@@ -1,5 +1,5 @@
 import time
-import os
+from pathlib import Path
 import shutil
 
 def clock(func):
@@ -29,25 +29,19 @@ class TrainLogger():
     path: str
         Log path
     """
-    
+
     def __init__(self, model_name, dataset):
-        path        = 'log/'
-        cur_time    = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
-        cur_time    = cur_time.replace(" ", "-")
-        # mkdir
-        os.makedirs(path + cur_time)
-        # pwd = os.getcwd() + "/"
-        # copy model files
-        shutil.copytree('models',  path + cur_time + "/models")      # copy models
-        shutil.copytree('configs',  path + cur_time + "/configs")      # copy models
-        shutil.copyfile('main.py',  path + cur_time + "/main.py")      # copy models
-        # backup model parameters
-        try:
-            shutil.copyfile('output/' + model_name + "_" + dataset + ".pt", path + cur_time + "/"  + model_name + "_" + dataset + ".pt")
-            shutil.copyfile('output/' + model_name + "_" + dataset + "_resume" + ".pt", path + cur_time + "/" + model_name + "_" + dataset + "_resume.pt")
-        except:
-            # No model_para.pt
-            pass
+        root = Path(__file__).resolve().parents[1]
+        path = root / 'log' / time.strftime('%Y-%m-%d-%H-%M-%S')
+        path.mkdir(parents=True, exist_ok=True)
+        for folder in ('models', 'configs'):
+            shutil.copytree(root / folder, path / folder, dirs_exist_ok=True)
+        shutil.copyfile(root / 'main.py', path / 'main.py')
+        for suffix in ('.pt', '_resume.pt'):
+            source = root / 'output' / f'{model_name}_{dataset}{suffix}'
+            if source.is_file():
+                shutil.copyfile(source, path / source.name)
+
     def __print(self, dic, note=None, ban=[]):
         print("=============== " + note + " =================")
         for key,value in dic.items():

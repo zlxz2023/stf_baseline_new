@@ -32,8 +32,7 @@ class BaseTimeSeriesForecastingRunner(BaseRunner):
         self.dataset_type = cfg["DATASET_TYPE"]
         self.evaluate_on_gpu = cfg["TEST"].get("USE_GPU", True)     # evaluate on gpu or cpu (gpu is faster but may cause OOM)
 
-        # read scaler for re-normalization
-        self.scaler = load_pkl("{0}/scaler_in{1}_out{2}.pkl".format(cfg["TRAIN"]["DATA"]["DIR"], cfg["DATASET_INPUT_LEN"], cfg["DATASET_OUTPUT_LEN"]))
+        self.init_data(cfg)
         # define loss
         self.loss = cfg["TRAIN"]["LOSS"]
         # define metric
@@ -48,6 +47,14 @@ class BaseTimeSeriesForecastingRunner(BaseRunner):
         # evaluation horizon
         self.evaluation_horizons = [_ - 1 for _ in cfg["TEST"].get("EVALUATION_HORIZONS", range(1, 13))]
         assert min(self.evaluation_horizons) >= 0, "The horizon should start counting from 0."
+
+    def init_data(self, cfg):
+        # read scaler for re-normalization
+        self.scaler = load_pkl("{0}/scaler_in{1}_out{2}.pkl".format(cfg["TRAIN"]["DATA"]["DIR"], cfg["DATASET_INPUT_LEN"], cfg["DATASET_OUTPUT_LEN"]))
+
+    def rescale(self, prediction, target):
+        inverse = SCALER_REGISTRY.get(self.scaler["func"])
+        return inverse(prediction, **self.scaler["args"]), inverse(target, **self.scaler["args"])
 
     def init_training(self, cfg: dict):
         """Initialize training.
@@ -85,8 +92,18 @@ class BaseTimeSeriesForecastingRunner(BaseRunner):
         """
 
         super().init_test(cfg)
-        for key, _ in self.metrics.items():
+        for key in self.test_metric_names:
             self.register_epoch_meter("test_"+key, "test", "{:.4f}")
+
+    @property
+    def test_metric_names(self):
+        return self.metrics.keys()
+
+    def compute_test_metrics(self, prediction, target):
+        return {
+            name: self.metric_forward(func, [prediction, target]).item()
+            for name, func in self.metrics.items()
+        }
 
     def build_train_dataset(self, cfg: dict):
         """Build MNIST train dataset
@@ -236,17 +253,10 @@ class BaseTimeSeriesForecastingRunner(BaseRunner):
 
         iter_num = (epoch-1) * self.iter_per_epoch + iter_index
         forward_return = list(self.forward(data=data, epoch=epoch, iter_num=iter_num, train=True))
-        # re-scale data
-        prediction_rescaled = SCALER_REGISTRY.get(self.scaler["func"])(forward_return[0], **self.scaler["args"])
-        real_value_rescaled = SCALER_REGISTRY.get(self.scaler["func"])(forward_return[1], **self.scaler["args"])
-        # loss
+        forward_return[:2] = self.rescale(*forward_return[:2])
         if self.cl_param:
             cl_length = self.curriculum_learning(epoch=epoch)
-            forward_return[0] = prediction_rescaled[:, :cl_length, :, :]
-            forward_return[1] = real_value_rescaled[:, :cl_length, :, :]
-        else:
-            forward_return[0] = prediction_rescaled
-            forward_return[1] = real_value_rescaled
+            forward_return[:2] = [value[:, :cl_length] for value in forward_return[:2]]
         loss = self.metric_forward(self.loss, forward_return)
         # metrics
         for metric_name, metric_func in self.metrics.items():
@@ -264,9 +274,7 @@ class BaseTimeSeriesForecastingRunner(BaseRunner):
         """
 
         forward_return = self.forward(data=data, epoch=None, iter_num=None, train=False)
-        # re-scale data
-        prediction_rescaled = SCALER_REGISTRY.get(self.scaler["func"])(forward_return[0], **self.scaler["args"])
-        real_value_rescaled = SCALER_REGISTRY.get(self.scaler["func"])(forward_return[1], **self.scaler["args"])
+        prediction_rescaled, real_value_rescaled = self.rescale(*forward_return[:2])
         # metrics
         for metric_name, metric_func in self.metrics.items():
             metric_item = self.metric_forward(metric_func, [prediction_rescaled, real_value_rescaled])
@@ -290,32 +298,17 @@ class BaseTimeSeriesForecastingRunner(BaseRunner):
             real_value.append(forward_return[1])        # testy = forward_return[1]
         prediction = torch.cat(prediction, dim=0)
         real_value = torch.cat(real_value, dim=0)
-        # re-scale data
-        prediction = SCALER_REGISTRY.get(self.scaler["func"])(
-            prediction, **self.scaler["args"])
-        real_value = SCALER_REGISTRY.get(self.scaler["func"])(
-            real_value, **self.scaler["args"])
-        # summarize the results.
-        # test performance of different horizon
+        prediction, real_value = self.rescale(prediction, real_value)
+        if not self.evaluate_on_gpu:
+            prediction, real_value = prediction.cpu(), real_value.cpu()
+
         for i in self.evaluation_horizons:
-            # For horizon i, only calculate the metrics **at that time** slice here.
-            pred = prediction[:, i, :, :]
-            real = real_value[:, i, :, :]
-            # metrics
-            metric_repr = ""
-            for metric_name, metric_func in self.metrics.items():
-                metric_item = self.metric_forward(metric_func, [pred, real])
-                metric_repr += ", Test {0}: {1:.4f}".format(metric_name, metric_item.item())
-            log = "Evaluate best model on test data for horizon {:d}" + metric_repr
-            log = log.format(i+1)
-            self.logger.info(log)
-        # test performance overall
-        for metric_name, metric_func in self.metrics.items():
-            if self.evaluate_on_gpu:
-                metric_item = self.metric_forward(metric_func, [prediction, real_value])
-            else:
-                metric_item = self.metric_forward(metric_func, [prediction.detach().cpu(), real_value.detach().cpu()])
-            self.update_epoch_meter("test_"+metric_name, metric_item.item())
+            scores = self.compute_test_metrics(prediction[:, i], real_value[:, i])
+            summary = ", ".join(f"Test {name}: {value:.4f}" for name, value in scores.items())
+            self.logger.info(f"Evaluate best model on test data for horizon {i + 1}, {summary}")
+
+        for name, value in self.compute_test_metrics(prediction, real_value).items():
+            self.update_epoch_meter("test_" + name, value)
 
     @master_only
     def on_validating_end(self, train_epoch: Optional[int]):

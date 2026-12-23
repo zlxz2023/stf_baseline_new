@@ -32,7 +32,8 @@
 ```
 pytorch>=1.11
 numpy
-pandas
+pandas>=2.0
+scipy
 matplotlib
 pyyaml
 pickle
@@ -41,10 +42,15 @@ torchinfo
 
 #### Training Commands
 
+From the repository root, run
+
 ```bash
-cd model/
-python train.py -d <dataset> -g <gpu_id>
+python STAEformer/model/train.py -d PEMS08 -g 0
 ```
+
+The shared loader in `data/` reads `datasets/<dataset>/data.csv`. Set the split
+ratios, window lengths and batch size in `STAEformer/model/STAEformer.yaml`.
+Both `METRLA` and `PEMSBAY` also accept their hyphenated directory names.
 
 `<dataset>`:
 - METRLA

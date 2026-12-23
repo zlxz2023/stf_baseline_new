@@ -1,12 +1,13 @@
 
+import logging
 import numpy as np
 import torch
 import torch.optim as optim
 from torchinfo.torchinfo import summary
-from sklearn.metrics import mean_absolute_error
 
-from utils.train import data_reshaper, save_model
-from .losses import masked_mae, masked_rmse, masked_mape, metric
+from d2stgnn.utils.train import save_model
+from utils.metric import metric
+from .losses import masked_mae, masked_rmse, masked_mape
 
 
 def masked_mape_np(y_true, y_pred, null_val=np.nan):
@@ -23,8 +24,10 @@ def masked_mape_np(y_true, y_pred, null_val=np.nan):
 
 
 class trainer():
-    def __init__(self, scaler, model, **optim_args):
+    def __init__(self, scaler, model, logger=None, **optim_args):
+        self.logger = logger or logging.getLogger(__name__)
         self.model  = model         # init model
+        self.train_null_val = optim_args.get('train_null_val', 0.0)
         self.scaler = scaler        # data scaler
         self.output_seq_len = optim_args['output_seq_len']  # output sequence length
         self.print_model_structure = optim_args['print_model']
@@ -49,11 +52,11 @@ class trainer():
         self.optimizer      = optim.Adam(self.model.parameters(), lr=self.lrate, weight_decay=self.wdecay, eps=self.eps)
         # learning rate scheduler
         self.lr_scheduler   = torch.optim.lr_scheduler.MultiStepLR(self.optimizer, milestones=self.lr_sche_steps, gamma=self.lr_decay_ratio) if self.if_lr_scheduler else None
-        
+
         # loss
         self.loss   = masked_mae
         self.clip   = 5             # gradient clip
-    
+
     def set_resume_lr_and_cl(self, epoch_num, batch_num):
         if batch_num == 0:
             return
@@ -71,26 +74,27 @@ class trainer():
                     # begin curriculum learning
                     if (_ - self.warm_steps) % self.cl_steps == 0 and self.cl_len < self.output_seq_len:
                         self.cl_len += int(self.if_cl)
-            print("resume training from epoch{0}, where learn_rate={1} and curriculum learning length={2}".format(epoch_num, self.lrate, self.cl_len))
+            self.logger.info('Resume epoch %d, learning rate %s, curriculum length %d',
+                             epoch_num, self.lrate, self.cl_len)
 
-    def print_model(self, **kwargs):
+    def print_model(self, input, **kwargs):
         if self.print_model_structure and int(kwargs['batch_num'])==0:
-            summary(self.model, input_data=input)
+            self.logger.info('%s', summary(self.model, input_data=input, verbose=0))
             parameter_num = 0
             for name, param in self.model.named_parameters():
                 if param.requires_grad:
-                    print(name, param.shape)
+                    self.logger.info('%s %s', name, param.shape)
                 tmp = 1
                 for _ in param.shape:
                     tmp = tmp*_
                 parameter_num += tmp
-            print("Parameter size: {0}".format(parameter_num))
+            self.logger.info('Parameter count %d', parameter_num)
 
     def train(self, input, real_val, **kwargs):
         self.model.train()
         self.optimizer.zero_grad()
 
-        self.print_model(**kwargs)
+        self.print_model(input, **kwargs)
 
         output  = self.model(input)
         output  = output.transpose(1,2)
@@ -103,24 +107,15 @@ class trainer():
             self.cl_len = 1
             for param_group in self.optimizer.param_groups:
                 param_group["lr"] = self.lrate
-            print("======== Start curriculum learning... reset the learning rate to {0}. ========".format(self.lrate))
+            self.logger.info('Starting curriculum learning, learning rate %s', self.lrate)
         else:
             # begin curriculum learning
             if (kwargs['batch_num'] - self.warm_steps) % self.cl_steps == 0 and self.cl_len <= self.output_seq_len:
                 self.cl_len += int(self.if_cl)
-        # scale data and calculate loss
-        if kwargs['_max'] is not None:  # traffic flow
-            predict     = self.scaler(output.transpose(1,2).unsqueeze(-1), kwargs["_max"][0, 0, 0, 0], kwargs["_min"][0, 0, 0, 0]).transpose(1, 2).squeeze(-1)
-            real_val    = self.scaler(real_val.transpose(1,2).unsqueeze(-1), kwargs["_max"][0, 0, 0, 0], kwargs["_min"][0, 0, 0, 0]).transpose(1, 2).squeeze(-1)
-            mae_loss    = self.loss(predict[:, :self.cl_len, :], real_val[:, :self.cl_len, :])
-        else:
-            ## inverse transform for both predict and real value.
-            predict     = self.scaler.inverse_transform(output)
-            real_val    = self.scaler.inverse_transform(real_val[:,:,:,0])
-            ## loss
-            mae_loss    = self.loss(predict[:, :self.cl_len, :], real_val[:, :self.cl_len, :], 0)
-        loss = mae_loss
-        loss.backward()
+        # The shared loader leaves the target in original units.
+        predict = self.scaler.inverse_transform(output)
+        mae_loss = self.loss(predict[:, :self.cl_len], real_val[:, :self.cl_len], self.train_null_val)
+        mae_loss.backward()
 
         # gradient clip and optimization
         if self.clip is not None:
@@ -132,103 +127,39 @@ class trainer():
         rmse = masked_rmse(predict,real_val,0.0)
         return mae_loss.item(), mape.item(), rmse.item()
 
-    def eval(self, device, dataloader, model_name, **kwargs):
-        # val a epoch
-        valid_loss = []
-        valid_mape = []
-        valid_rmse = []
+    @torch.no_grad()
+    def eval(self, device, dataloader, model_name):
         self.model.eval()
-        for itera, (x, y) in enumerate(dataloader['val_loader'].get_iterator()):
-            testx   = data_reshaper(x, device)
-            testy   = data_reshaper(y, device)
-            # for dstgnn
-            output  = self.model(testx)
-            output  = output.transpose(1,2)
-            
-            # scale data
-            if kwargs['_max'] is not None:  # traffic flow
-                ## inverse transform for both predict and real value.
-                predict = self.scaler(output.transpose(1,2).unsqueeze(-1), kwargs["_max"][0, 0, 0, 0], kwargs["_min"][0, 0, 0, 0])
-                real_val= self.scaler(testy.transpose(1, 2).unsqueeze(-1), kwargs["_max"][0, 0, 0, 0], kwargs["_min"][0, 0, 0, 0])
-            else:
-                predict = self.scaler.inverse_transform(output)
-                real_val= self.scaler.inverse_transform(testy[:,:,:,0])
-            
-            # metrics
-            loss = self.loss(predict, real_val, 0.0).item()
-            mape = masked_mape(predict,real_val,0.0).item()
-            rmse = masked_rmse(predict,real_val,0.0).item()
+        scores = []
+        sizes = []
+        for x, y in dataloader['val_loader']:
+            output = self.model(x.to(device)).transpose(1, 2)
+            predict = self.scaler.inverse_transform(output)
+            real_val = y[..., 0].to(device)
+            scores.append((
+                self.loss(predict, real_val, 0.0).item(),
+                masked_mape(predict, real_val, 0.0).item(),
+                masked_rmse(predict, real_val, 0.0).item(),
+            ))
+            sizes.append(x.size(0))
+        return np.average(scores, axis=0, weights=sizes)
 
-            print("test: {0}".format(loss), end='\r')
-
-            valid_loss.append(loss)
-            valid_mape.append(mape)
-            valid_rmse.append(rmse)
-
-        mvalid_loss = np.mean(valid_loss)
-        mvalid_mape = np.mean(valid_mape)
-        mvalid_rmse = np.mean(valid_rmse)
-
-        return mvalid_loss,mvalid_mape,mvalid_rmse
-
-    @staticmethod
-    def test(model, save_path_resume, device, dataloader, scaler, model_name, save=True, **kwargs):
-        # test
+    @torch.no_grad()
+    def test(self, model, save_path_resume, device, dataloader, scaler, model_name, save=True):
         model.eval()
-        outputs = []
-        realy   = torch.Tensor(dataloader['y_test']).to(device)
-        realy   = realy.transpose(1, 2)
-        y_list  = []
-        for itera, (x, y) in enumerate(dataloader['test_loader'].get_iterator()):
-            testx   = data_reshaper(x, device)
-            testy   = data_reshaper(y, device).transpose(1, 2)
+        outputs, targets = [], []
+        for x, y in dataloader['test_loader']:
+            outputs.append(model(x.to(device)).cpu())
+            targets.append(y[..., 0].transpose(1, 2))
+        yhat = scaler.inverse_transform(torch.cat(outputs, dim=0))
+        realy = torch.cat(targets, dim=0)
 
-            with torch.no_grad():
-                preds   = model(testx)
+        for i in range(yhat.size(2)):
+            mae, rmse, wmape = metric(yhat[:, :, i], realy[:, :, i])
+            self.logger.info(f'Test horizon {i + 1} MAE = {mae:.5f}, RMSE = {rmse:.5f}, WMAPE = {wmape:.5f}')
 
-            outputs.append(preds)
-            y_list.append(testy)
-        yhat    = torch.cat(outputs,dim=0)[:realy.size(0),...]
-        y_list  = torch.cat(y_list, dim=0)[:realy.size(0),...]
-
-        assert torch.where(y_list == realy)
-
-        # scale data
-        if kwargs['_max'] is not None:  # traffic flow
-            realy   = scaler(realy.squeeze(-1), kwargs["_max"][0, 0, 0, 0], kwargs["_min"][0, 0, 0, 0])
-            yhat    = scaler(yhat.squeeze(-1), kwargs["_max"][0, 0, 0, 0], kwargs["_min"][0, 0, 0, 0])
-        else:
-            realy   = scaler.inverse_transform(realy)[:, :, :, 0]
-            yhat    = scaler.inverse_transform(yhat)
-        
-        # summarize the results.
-        amae    = []
-        amape   = []
-        armse   = []
-
-        for i in range(12):
-            # For horizon i, only calculate the metrics **at that time** slice here.
-            pred    = yhat[:,:,i]
-            real    = realy[:,:,i]
-            if kwargs['dataset_name'] == 'PEMS04' or kwargs['dataset_name'] == 'PEMS08':  # traffic flow dataset follows mae metric used in ASTGNN.
-                mae     = mean_absolute_error(pred.cpu().numpy(), real.cpu().numpy())
-                rmse    = masked_rmse(pred, real, 0.0).item()
-                mape    = masked_mape(pred, real, 0.0).item()
-                log     = 'Evaluate best model on test data for horizon {:d}, Test MAE: {:.4f}, Test RMSE: {:.4f}, Test MAPE: {:.4f}'
-                print(log.format(i+1, mae, rmse, mape))
-                amae.append(mae)
-                amape.append(mape)
-                armse.append(rmse)
-            else:       # traffic speed datasets follow the metrics released by GWNet and DCRNN.
-                metrics = metric(pred,real)
-                log     = 'Evaluate best model on test data for horizon {:d}, Test MAE: {:.4f}, Test RMSE: {:.4f}, Test MAPE: {:.4f}'
-                print(log.format(i+1, metrics[0], metrics[2], metrics[1]))
-                amae.append(metrics[0])     # mae
-                amape.append(metrics[1])    # mape
-                armse.append(metrics[2])    # rmse
-
-        log = '(On average over 12 horizons) Test MAE: {:.2f} | Test RMSE: {:.2f} | Test MAPE: {:.2f}% |'
-        print(log.format(np.mean(amae),np.mean(armse),np.mean(amape) * 100))
+        mae, rmse, wmape = metric(yhat, realy)
+        self.logger.info(f'Test All Steps MAE = {mae:.5f}, RMSE = {rmse:.5f}, WMAPE = {wmape:.5f}')
 
         if save:
             save_model(model, save_path_resume)

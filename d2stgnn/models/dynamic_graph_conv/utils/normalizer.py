@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 
-from utils.cal_adj import remove_nan_inf
+from d2stgnn.utils.cal_adj import remove_nan_inf
 
 
 class Normalizer(nn.Module):

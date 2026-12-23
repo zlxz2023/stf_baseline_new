@@ -2,18 +2,40 @@
 This is an implementation of [Spatial-Temporal Graph ODE Networks for Traffic Flow Forecasting](https://arxiv.org/abs/2106.12931) 
 
 ## Run
-```
-python run_stode.py
+
+From the repository root:
+
+```bash
+python STGODE/run_stode.py --dataset PEMS08
 ```
 
-## Requirements
-* python 3.7
-* torch 1.7.0+cu101
-* torchdiffeq 0.2.2
-* fastdtw 0.3.4
+The default is PEMS04. The original `--filename pems08` spelling also works.
+Install PyTorch, torchdiffeq, numpy, scipy, pandas, PyYAML, tqdm and fastdtw.
+
+STGODE uses `utils/logger.py` for console and file logging by default.
+The legacy `--log` flag is still accepted. Outputs follow the AGCRN layout
+under the repository root.
+
+- Logs use `runs/log/STGODE/<dataset>/info_MMDD-HHMM.log`.
+- Best weights use `runs/checkpoints/STGODE/<dataset>/STGODE-<dataset>-YYYY-MM-DD-HH-MM-SS.pt`.
+
+Testing reloads the weights with the lowest validation RMSE from the current run.
 
 ## Dataset
-The datasets used in our paper are collected by the Caltrans Performance Measurement System(PeMS). Please refer to [STSGCN (AAAI2020)](https://github.com/Davidham3/STSGCN) for the download url.
+
+Each `configs/STGODE/<dataset>.yaml` specifies the dataset directory, split,
+window sizes, batch size, graph and sampling frequency. The supplied configs
+use a 70/10/20 split and batches of 32. Use `--train-ratio 0.6 --valid-ratio 0.2
+--batch-size 16` for the previous split and batch size.
+
+The shared `data.get_dataloader` reads `datasets/<dataset>/data.csv`.
+Inputs contain the standardized value, time of day and day of week.
+Training uses standardized targets and evaluation uses original units.
+Testing uses `utils/metric.py` to report MAE, RMSE and WMAPE for each horizon
+and across all horizons, ignoring zero targets. WMAPE is reported as a ratio.
+The spatial graph uses symmetrized weights from `adj_mx.pkl` via `data.load_adj`.
+FastDTW uses complete training days only. The first run caches distances in
+`stgode_dtw_<steps_per_day>_<profile_hash>.npy` in the dataset directory.
 
 ## Reference
 Please cite our paper if you use the model in your own work:

@@ -1,3 +1,4 @@
+import logging
 import torch
 import numpy as np
 import random
@@ -27,13 +28,13 @@ def load_model(model, save_path):
     r"""
     load model parameters
     """
-    model.load_state_dict(torch.load(save_path))
+    model.load_state_dict(torch.load(save_path, map_location=next(model.parameters()).device))
     return model
 
 class EarlyStopping:
     """Early stops the training if validation loss doesn't improve after a given patience."""
 
-    def __init__(self, patience, save_path, verbose=False, delta=0):
+    def __init__(self, patience, save_path, verbose=False, delta=0, logger=None):
         """
         Args:
             patience (int): How long to wait after last time validation loss improved.
@@ -43,12 +44,13 @@ class EarlyStopping:
             delta (float): Minimum change in the monitored quantity to qualify as an improvement.
                             Default: 0
         """
+        self.logger = logger or logging.getLogger(__name__)
         self.patience = patience
         self.verbose = verbose
         self.counter = 0
         self.best_score = None
         self.early_stop = False
-        self.val_loss_min = np.Inf
+        self.val_loss_min = np.inf
         self.delta = delta
         self.save_path = save_path
 
@@ -61,7 +63,7 @@ class EarlyStopping:
             self.save_checkpoint(val_loss, model)
         elif score < self.best_score - self.delta:
             self.counter += 1
-            print(f'EarlyStopping counter: {self.counter} out of {self.patience}')
+            self.logger.info(f'EarlyStopping counter: {self.counter} out of {self.patience}')
             if self.counter >= self.patience:
                 self.early_stop = True
         else:
@@ -72,8 +74,9 @@ class EarlyStopping:
     def save_checkpoint(self, val_loss, model):
         """Saves model when validation loss decrease."""
         if self.verbose:
-            print(f'Validation loss decreased ({self.val_loss_min:.6f} --> {val_loss:.6f}).  Saving model ...')
+            self.logger.info(f'Validation loss decreased ({self.val_loss_min:.6f} --> {val_loss:.6f}).  Saving model ...')
         save_model(model, self.save_path)
+        self.logger.info("Saved best model to %s (validation loss %.5f)", self.save_path, val_loss)
         self.val_loss_min = val_loss
 
 

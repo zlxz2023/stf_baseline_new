@@ -1,6 +1,31 @@
 # DFDGCN
 Dynamic Frequency Domain Graph Convolutional Network for Traffic  Forecasting
 
+## Training with the shared data loader
+
+Run from the repository root with PyTorch, pandas >= 2, NumPy, SciPy, easy-torch, easydict and setproctitle installed.
+
+~~~sh
+python dfdgcn/DFDGCN/examples/run.py -c examples/DFDGCN/DFDGCN_PEMS08.py --gpus 0
+~~~
+
+Choose PEMS03, PEMS04, PEMS07, PEMS08, METR-LA or PEMS-BAY in the config filename.
+For CPU training set CFG.GPU_NUM to 0 in that config.
+The runner reads datasets/{dataset}/data.csv and adj_mx.pkl through the top-level data package.
+It uses 60/20/20 splits for traffic flow and 70/10/20 for speed.
+The loader standardizes the history channel using training statistics.
+The runner restores predictions to the original units before computing loss and metrics.
+Test results use `utils.metric.metric` for each forecast step and the full test set.
+MAE, RMSE and WMAPE exclude zero targets. WMAPE is reported as a ratio.
+
+Each run uses the repository's shared logger and AGCRN naming convention.
+
+- Logs go to `runs/log/DFDGCN/{dataset}/info_MMDD-HHmm.log`.
+- The lowest validation MAE updates `runs/checkpoints/DFDGCN/{dataset}/DFDGCN-{dataset}-YYYY-MM-DD-HH-mm-ss.pt`.
+
+The best checkpoint uses the EasyTorch format with weights under `model_state_dict`.
+EasyTorch keeps resume checkpoints and TensorBoard events in a configuration-specific subdirectory.
+
 [![preprint](https://img.shields.io/static/v1?label=arXiv&message=2402.03885&color=B31B1B&logo=arXiv)](https://arxiv.org/abs/2312.11933 "DFDGCN")
 
 
