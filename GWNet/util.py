@@ -1,9 +1,22 @@
-import pickle
-import numpy as np
+import logging
 import os
+import pickle
+import time
+
+import numpy as np
 import scipy.sparse as sp
 import torch
 from scipy.sparse import linalg
+
+from utils.logger import get_logger
+
+
+def get_gwnet_logger(data_dir):
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    dataset = os.path.basename(os.path.normpath(data_dir))
+    log_dir = os.path.join(project_root, 'runs', 'log', 'GWNet', dataset)
+    os.makedirs(log_dir, exist_ok=True)
+    return get_logger(log_dir, 'GWNet', log_filename=time.strftime('info_%m%d-%H%M.log'))
 
 
 class DataLoader(object):
@@ -117,7 +130,7 @@ def load_pickle(pickle_file):
         with open(pickle_file, 'rb') as f:
             pickle_data = pickle.load(f, encoding='latin1')
     except Exception as e:
-        print('Unable to load data ', pickle_file, ':', e)
+        logging.getLogger('GWNet').error('Unable to load data %s: %s', pickle_file, e)
         raise
     return pickle_data
 

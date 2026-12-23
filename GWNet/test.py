@@ -1,10 +1,11 @@
-import util
 import argparse
 import os
 import sys
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.insert(0, PROJECT_ROOT)
 from data.dataloader import get_dataloader
+from utils.metric import metric
+import util
 from model import *
 import numpy as np
 import pandas as pd
@@ -40,6 +41,8 @@ if args.adjdata is None:
 
 
 def main():
+    logger = util.get_gwnet_logger(args.data)
+    logger.info("Arguments: %s", args)
     device = torch.device(args.device)
 
     _, _, adj_mx = util.load_adj(args.adjdata,args.adjtype)
@@ -58,7 +61,7 @@ def main():
     model.eval()
 
 
-    print('model load successfully')
+    logger.info('Loaded model from %s', args.checkpoint)
 
     dataloader = get_dataloader(
         args.data,
@@ -80,25 +83,12 @@ def main():
         outputs.append(preds.squeeze(-1).transpose(1, 2))
 
     realy = torch.cat(realy, dim=0)
-    yhat = torch.cat(outputs,dim=0)
-    yhat = yhat[:realy.size(0),...]
-
-
-    amae = []
-    amape = []
-    armse = []
-    for i in range(12):
-        pred = scaler.inverse_transform(yhat[:,:,i])
-        real = realy[:,:,i]
-        metrics = util.metric(pred,real)
-        log = 'Evaluate best model on test data for horizon {:d}, Test MAE: {:.4f}, Test MAPE: {:.4f}, Test RMSE: {:.4f}'
-        print(log.format(i+1, metrics[0], metrics[1], metrics[2]))
-        amae.append(metrics[0])
-        amape.append(metrics[1])
-        armse.append(metrics[2])
-
-    log = 'On average over 12 horizons, Test MAE: {:.4f}, Test MAPE: {:.4f}, Test RMSE: {:.4f}'
-    print(log.format(np.mean(amae),np.mean(amape),np.mean(armse)))
+    yhat = scaler.inverse_transform(torch.cat(outputs, dim=0)[:realy.size(0)])
+    for i in range(realy.size(-1)):
+        mae, rmse, wmape = metric(yhat[..., i], realy[..., i])
+        logger.info("Horizon %02d, MAE: %.4f, RMSE: %.4f, WMAPE: %.4f", i + 1, mae, rmse, wmape)
+    mae, rmse, wmape = metric(yhat, realy)
+    logger.info("All Steps, MAE: %.4f, RMSE: %.4f, WMAPE: %.4f", mae, rmse, wmape)
 
 
     if args.plotheatmap == "True":
@@ -112,10 +102,10 @@ def main():
         plt.savefig("./emb"+ '.pdf')
 
     y12 = realy[:,99,11].cpu().detach().numpy()
-    yhat12 = scaler.inverse_transform(yhat[:,99,11]).cpu().detach().numpy()
+    yhat12 = yhat[:,99,11].cpu().detach().numpy()
 
     y3 = realy[:,99,2].cpu().detach().numpy()
-    yhat3 = scaler.inverse_transform(yhat[:,99,2]).cpu().detach().numpy()
+    yhat3 = yhat[:,99,2].cpu().detach().numpy()
 
     df2 = pd.DataFrame({'real12':y12,'pred12':yhat12, 'real3': y3, 'pred3':yhat3})
     df2.to_csv('./wave.csv',index=False)
