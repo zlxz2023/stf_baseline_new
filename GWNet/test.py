@@ -1,5 +1,10 @@
 import util
 import argparse
+import os
+import sys
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+sys.path.insert(0, PROJECT_ROOT)
+from data.dataloader import get_dataloader
 from model import *
 import numpy as np
 import pandas as pd
@@ -8,8 +13,8 @@ import seaborn as sns
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--device',type=str,default='cuda:3',help='')
-parser.add_argument('--data',type=str,default='data/METR-LA',help='data path')
-parser.add_argument('--adjdata',type=str,default='data/sensor_graph/adj_mx.pkl',help='adj data path')
+parser.add_argument('--data',type=str,default=os.path.join(PROJECT_ROOT, 'datasets', 'METR-LA'),help='dataset directory')
+parser.add_argument('--adjdata',type=str,default=None,help='adj data path')
 parser.add_argument('--adjtype',type=str,default='doubletransition',help='adj type')
 parser.add_argument('--gcn_bool',action='store_true',help='whether to add graph convolution layer')
 parser.add_argument('--aptonly',action='store_true',help='whether only adaptive adj')
@@ -28,6 +33,8 @@ parser.add_argument('--plotheatmap',type=str,default='True',help='')
 
 
 args = parser.parse_args()
+if args.adjdata is None:
+    args.adjdata = os.path.join(args.data, 'adj_mx.pkl')
 
 
 
@@ -53,19 +60,26 @@ def main():
 
     print('model load successfully')
 
-    dataloader = util.load_dataset(args.data, args.batch_size, args.batch_size, args.batch_size)
+    dataloader = get_dataloader(
+        args.data,
+        train_val_test_ratio=[0.7, 0.1, 0.2],
+        input_len=args.seq_length,
+        output_len=args.seq_length,
+        batch_size=args.batch_size,
+    )
     scaler = dataloader['scaler']
     outputs = []
-    realy = torch.Tensor(dataloader['y_test']).to(device)
-    realy = realy.transpose(1,3)[:,0,:,:]
+    realy = []
 
-    for iter, (x, y) in enumerate(dataloader['test_loader'].get_iterator()):
-        testx = torch.Tensor(x).to(device)
+    for iter, (x, y) in enumerate(dataloader['test_loader']):
+        testx = x[..., :args.in_dim].to(device)
         testx = testx.transpose(1,3)
+        realy.append(y[..., 0].to(device).transpose(1, 2))
         with torch.no_grad():
-            preds = model(testx).transpose(1,3)
-        outputs.append(preds.squeeze())
+            preds = model(testx)
+        outputs.append(preds.squeeze(-1).transpose(1, 2))
 
+    realy = torch.cat(realy, dim=0)
     yhat = torch.cat(outputs,dim=0)
     yhat = yhat[:realy.size(0),...]
 

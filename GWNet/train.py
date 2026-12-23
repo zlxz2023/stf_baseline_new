@@ -2,14 +2,19 @@ import torch
 import numpy as np
 import argparse
 import time
+import os
+import sys
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+sys.path.insert(0, PROJECT_ROOT)
+from data.dataloader import get_dataloader
 import util
 import matplotlib.pyplot as plt
 from engine import trainer
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--device',type=str,default='cuda:3',help='')
-parser.add_argument('--data',type=str,default='data/METR-LA',help='data path')
-parser.add_argument('--adjdata',type=str,default='data/sensor_graph/adj_mx.pkl',help='adj data path')
+parser.add_argument('--data',type=str,default=os.path.join(PROJECT_ROOT, 'datasets', 'METR-LA'),help='dataset directory')
+parser.add_argument('--adjdata',type=str,default=None,help='adj data path')
 parser.add_argument('--adjtype',type=str,default='doubletransition',help='adj type')
 parser.add_argument('--gcn_bool',action='store_true',help='whether to add graph convolution layer')
 parser.add_argument('--aptonly',action='store_true',help='whether only adaptive adj')
@@ -30,6 +35,8 @@ parser.add_argument('--save',type=str,default='./garage/metr',help='save path')
 parser.add_argument('--expid',type=int,default=1,help='experiment id')
 
 args = parser.parse_args()
+if args.adjdata is None:
+    args.adjdata = os.path.join(args.data, 'adj_mx.pkl')
 
 
 
@@ -41,7 +48,14 @@ def main():
     #load data
     device = torch.device(args.device)
     sensor_ids, sensor_id_to_ind, adj_mx = util.load_adj(args.adjdata,args.adjtype)
-    dataloader = util.load_dataset(args.data, args.batch_size, args.batch_size, args.batch_size)
+    train_val_test_ratio = [0.7, 0.1, 0.2]
+    dataloader = get_dataloader(
+        args.data,
+        train_val_test_ratio=train_val_test_ratio,
+        input_len=args.seq_length,
+        output_len=args.seq_length,
+        batch_size=args.batch_size,
+    )
     scaler = dataloader['scaler']
     supports = [torch.tensor(i).to(device) for i in adj_mx]
 
@@ -75,11 +89,10 @@ def main():
         train_mape = []
         train_rmse = []
         t1 = time.time()
-        dataloader['train_loader'].shuffle()
-        for iter, (x, y) in enumerate(dataloader['train_loader'].get_iterator()):
-            trainx = torch.Tensor(x).to(device)
+        for iter, (x, y) in enumerate(dataloader['train_loader']):
+            trainx = x[..., :args.in_dim].to(device)
             trainx= trainx.transpose(1, 3)
-            trainy = torch.Tensor(y).to(device)
+            trainy = y[..., :1].to(device)
             trainy = trainy.transpose(1, 3)
             metrics = engine.train(trainx, trainy[:,0,:,:])
             train_loss.append(metrics[0])
@@ -97,10 +110,10 @@ def main():
 
 
         s1 = time.time()
-        for iter, (x, y) in enumerate(dataloader['val_loader'].get_iterator()):
-            testx = torch.Tensor(x).to(device)
+        for iter, (x, y) in enumerate(dataloader['val_loader']):
+            testx = x[..., :args.in_dim].to(device)
             testx = testx.transpose(1, 3)
-            testy = torch.Tensor(y).to(device)
+            testy = y[..., :1].to(device)
             testy = testy.transpose(1, 3)
             metrics = engine.eval(testx, testy[:,0,:,:])
             valid_loss.append(metrics[0])
@@ -131,16 +144,17 @@ def main():
 
 
     outputs = []
-    realy = torch.Tensor(dataloader['y_test']).to(device)
-    realy = realy.transpose(1,3)[:,0,:,:]
+    realy = []
 
-    for iter, (x, y) in enumerate(dataloader['test_loader'].get_iterator()):
-        testx = torch.Tensor(x).to(device)
+    for iter, (x, y) in enumerate(dataloader['test_loader']):
+        testx = x[..., :args.in_dim].to(device)
         testx = testx.transpose(1,3)
+        realy.append(y[..., 0].to(device).transpose(1, 2))
         with torch.no_grad():
-            preds = engine.model(testx).transpose(1,3)
-        outputs.append(preds.squeeze())
+            preds = engine.model(testx)
+        outputs.append(preds.squeeze(-1).transpose(1, 2))
 
+    realy = torch.cat(realy, dim=0)
     yhat = torch.cat(outputs,dim=0)
     yhat = yhat[:realy.size(0),...]
 
