@@ -53,24 +53,20 @@ class STFDataset(Dataset):
         val_calendar = calendar[int(length * train_ratio) - self.input_len: int(length * (train_ratio + val_ratio))]
         test_calendar = calendar[int(length * (train_ratio + val_ratio)) - self.input_len:]
 
-        # 数据标准化
-        self.scaler = StandardScaler()
-        train_data = self.scaler.fit_transform(train_df.values)
-        val_data = self.scaler.transform(val_df.values)
-        test_data = self.scaler.transform(test_df.values)
-
         # 根据模式选择数据集
         if self.mode == "train":
-            selected_data = train_data.astype("float32", copy=False)
+            selected_data = train_df.values
             selected_calendar = train_calendar
         elif self.mode == "val":
-            selected_data = val_data.astype("float32", copy=False)
+            selected_data = val_df.values
             selected_calendar = val_calendar
         else:
-            selected_data = test_data.astype("float32", copy=False)
+            selected_data = test_df.values
             selected_calendar = test_calendar
 
-        # 保存选择的数据集数据
+        # 用训练集统计量预计算 x 的数值通道，保留原始数据供 y 使用。
+        self.scaler = StandardScaler(mean=train_df.values.mean(), std=train_df.values.std())
+        self.x_values = self.scaler.transform(selected_data).astype(np.float32, copy=False)
         selected_data = selected_data[:, :, None]  # (num_samples, num_nodes, 1)
         self.data = np.concatenate(
             [selected_data, selected_calendar], axis=-1
@@ -92,7 +88,8 @@ class STFDataset(Dataset):
         return tod, dow
 
     def __getitem__(self, index):
-        x = self.data[index: index + self.input_len]  # (input_len, num_nodes, 3)
+        x = self.data[index: index + self.input_len].copy()  # (input_len, num_nodes, 3)
+        x[..., 0] = self.x_values[index: index + self.input_len]
         y = self.data[index + self.input_len: index + self.input_len + self.output_len]  # (output_len, num_nodes, 3)
         return x, y
     
