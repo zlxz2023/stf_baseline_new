@@ -207,3 +207,283 @@ PEMS08:
     st_embedding_dim: 10
     tf_decay_steps: 6000
     use_teacher_forcing: True
+
+BEIJINGAIRQUALITY:
+  num_nodes: 7
+  in_steps: 12
+  out_steps: 12
+
+  time_of_day: True
+  day_of_week: True
+  y_time_of_day: True
+  y_day_of_week: True
+
+  lr: 0.001
+  eps: 0.001
+  weight_decay: 0
+  milestones: [40, 60, 80]
+  clip_grad: 5
+  batch_size: 16
+  max_epochs: 200
+  early_stop: 20
+
+  model_args:
+    num_nodes: 7
+    input_dim: 3
+    output_dim: 1
+    tod_embedding_dim: 10
+    dow_embedding_dim: 2
+    out_steps: 12
+    hidden_dim: 96
+    num_layers: 1
+    cheb_k: 2
+    ycov_dim: 2
+    node_embedding_dim: 14
+    st_embedding_dim: 10
+    tf_decay_steps: 6000
+    use_teacher_forcing: True
+
+ELECTRICITY:
+  num_nodes: 321
+  in_steps: 12
+  out_steps: 12
+
+  time_of_day: True
+  day_of_week: True
+  y_time_of_day: True
+  y_day_of_week: True
+
+  lr: 0.001
+  eps: 0.001
+  weight_decay: 0
+  milestones: [40, 60, 80]
+  clip_grad: 5
+  batch_size: 16
+  max_epochs: 200
+  early_stop: 20
+
+  model_args:
+    num_nodes: 321
+    input_dim: 3
+    output_dim: 1
+    tod_embedding_dim: 10
+    dow_embedding_dim: 2
+    out_steps: 12
+    hidden_dim: 96
+    num_layers: 1
+    cheb_k: 2
+    ycov_dim: 2
+    node_embedding_dim: 14
+    st_embedding_dim: 10
+    tf_decay_steps: 6000
+    use_teacher_forcing: True
+
+ETTH1:
+  num_nodes: 7
+  in_steps: 12
+  out_steps: 12
+
+  time_of_day: True
+  day_of_week: True
+  y_time_of_day: True
+  y_day_of_week: True
+
+  lr: 0.001
+  eps: 0.001
+  weight_decay: 0
+  milestones: [40, 60, 80]
+  clip_grad: 5
+  batch_size: 16
+  max_epochs: 200
+  early_stop: 20
+
+  model_args:
+    num_nodes: 7
+    input_dim: 3
+    output_dim: 1
+    tod_embedding_dim: 10
+    dow_embedding_dim: 2
+    out_steps: 12
+    hidden_dim: 96
+    num_layers: 1
+    cheb_k: 2
+    ycov_dim: 2
+    node_embedding_dim: 14
+    st_embedding_dim: 10
+    tf_decay_steps: 6000
+    use_teacher_forcing: True
+
+ETTH2:
+  num_nodes: 7
+  in_steps: 12
+  out_steps: 12
+
+  time_of_day: True
+  day_of_week: True
+  y_time_of_day: True
+  y_day_of_week: True
+
+  lr: 0.001
+  eps: 0.001
+  weight_decay: 0
+  milestones: [40, 60, 80]
+  clip_grad: 5
+  batch_size: 16
+  max_epochs: 200
+  early_stop: 20
+
+  model_args:
+    num_nodes: 7
+    input_dim: 3
+    output_dim: 1
+    tod_embedding_dim: 10
+    dow_embedding_dim: 2
+    out_steps: 12
+    hidden_dim: 96
+    num_layers: 1
+    cheb_k: 2
+    ycov_dim: 2
+    node_embedding_dim: 14
+    st_embedding_dim: 10
+    tf_decay_steps: 6000
+    use_teacher_forcing: True
+
+EXCHANGERATE:
+  num_nodes: 8
+  in_steps: 12
+  out_steps: 12
+
+  time_of_day: True
+  day_of_week: True
+  y_time_of_day: True
+  y_day_of_week: True
+
+  lr: 0.001
+  eps: 0.001
+  weight_decay: 0
+  milestones: [40, 60, 80]
+  clip_grad: 5
+  batch_size: 16
+  max_epochs: 200
+  early_stop: 20
+
+  model_args:
+    num_nodes: 8
+    input_dim: 3
+    output_dim: 1
+    tod_embedding_dim: 10
+    dow_embedding_dim: 2
+    out_steps: 12
+    hidden_dim: 96
+    num_layers: 1
+    cheb_k: 2
+    ycov_dim: 2
+    node_embedding_dim: 14
+    st_embedding_dim: 10
+    tf_decay_steps: 6000
+    use_teacher_forcing: True
+
+KNOWAIRBTHSA:
+  num_nodes: 228
+  in_steps: 12
+  out_steps: 12
+
+  time_of_day: True
+  day_of_week: True
+  y_time_of_day: True
+  y_day_of_week: True
+
+  lr: 0.001
+  eps: 0.001
+  weight_decay: 0
+  milestones: [40, 60, 80]
+  clip_grad: 5
+  batch_size: 16
+  max_epochs: 200
+  early_stop: 20
+
+  model_args:
+    num_nodes: 228
+    input_dim: 3
+    output_dim: 1
+    tod_embedding_dim: 10
+    dow_embedding_dim: 2
+    out_steps: 12
+    hidden_dim: 96
+    num_layers: 1
+    cheb_k: 2
+    ycov_dim: 2
+    node_embedding_dim: 14
+    st_embedding_dim: 10
+    tf_decay_steps: 6000
+    use_teacher_forcing: True
+
+KNOWAIRYRD:
+  num_nodes: 127
+  in_steps: 12
+  out_steps: 12
+
+  time_of_day: True
+  day_of_week: True
+  y_time_of_day: True
+  y_day_of_week: True
+
+  lr: 0.001
+  eps: 0.001
+  weight_decay: 0
+  milestones: [40, 60, 80]
+  clip_grad: 5
+  batch_size: 16
+  max_epochs: 200
+  early_stop: 20
+
+  model_args:
+    num_nodes: 127
+    input_dim: 3
+    output_dim: 1
+    tod_embedding_dim: 10
+    dow_embedding_dim: 2
+    out_steps: 12
+    hidden_dim: 96
+    num_layers: 1
+    cheb_k: 2
+    ycov_dim: 2
+    node_embedding_dim: 14
+    st_embedding_dim: 10
+    tf_decay_steps: 6000
+    use_teacher_forcing: True
+
+WEATHER:
+  num_nodes: 21
+  in_steps: 12
+  out_steps: 12
+
+  time_of_day: True
+  day_of_week: True
+  y_time_of_day: True
+  y_day_of_week: True
+
+  lr: 0.001
+  eps: 0.001
+  weight_decay: 0
+  milestones: [40, 60, 80]
+  clip_grad: 5
+  batch_size: 16
+  max_epochs: 200
+  early_stop: 20
+
+  model_args:
+    num_nodes: 21
+    input_dim: 3
+    output_dim: 1
+    tod_embedding_dim: 10
+    dow_embedding_dim: 2
+    out_steps: 12
+    hidden_dim: 96
+    num_layers: 1
+    cheb_k: 2
+    ycov_dim: 2
+    node_embedding_dim: 14
+    st_embedding_dim: 10
+    tf_decay_steps: 6000
+    use_teacher_forcing: True

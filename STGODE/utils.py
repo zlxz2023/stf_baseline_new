@@ -1,6 +1,7 @@
 import hashlib
 
 import numpy as np
+import pandas as pd
 import torch
 from tqdm import tqdm
 
@@ -20,12 +21,18 @@ def load_data(args):
 
 
 def semantic_distances(values, steps_per_day, dataset_dir):
-    """Compute FastDTW distances on daily profiles from complete training days."""
+    """Compute FastDTW distances from complete daily profiles across all observations."""
     days, nodes = len(values) // steps_per_day, values.shape[1]
     if not days:
-        raise ValueError('STGODE needs at least one full training day for the semantic graph')
-    profiles = values[:days * steps_per_day].reshape(days, steps_per_day, nodes).mean(axis=0).T.copy()
-    # Changes in the training split or observations must invalidate the cache.
+        raise ValueError('STGODE needs at least one full day for the semantic graph')
+    # Match the reference implementation: normalize using the complete series,
+    # then average corresponding time slots over every complete day.
+    values = (values - values.mean()) / max(values.std(), 1e-12)
+    profiles = np.mean(
+        [values[steps_per_day * day: steps_per_day * (day + 1)] for day in range(days)],
+        axis=0,
+    ).T.copy()
+    # Changes to any observation or the sampling frequency invalidate the cache.
     key = hashlib.sha256(profiles.tobytes()).hexdigest()[:16]
     cache = dataset_dir / f'stgode_dtw_{steps_per_day}_{key}.npy'
     if cache.exists():
@@ -49,7 +56,10 @@ def load_graphs(args, train_dataset):
         raise ValueError(f'Expected a {nodes} x {nodes} graph for {args.dataset_dir}')
     # The shared graph already contains edge weights. STGODE uses undirected edges.
     spatial = np.maximum(spatial, spatial.T)
-    distances = semantic_distances(train_dataset.x_values, args.steps_per_day, args.dataset_dir)
+    values = pd.read_csv(args.dataset_dir / 'data.csv', index_col=0).to_numpy(dtype=np.float64)
+    if values.shape[1] != nodes:
+        raise ValueError(f'Expected {nodes} data columns in {args.dataset_dir / "data.csv"}')
+    distances = semantic_distances(values, args.steps_per_day, args.dataset_dir)
     z = (distances - distances.mean()) / max(distances.std(), 1e-12)
     semantic = (np.exp(-(z / args.sigma1) ** 2) > args.thres1).astype(np.float32)
     return get_normalized_adj(spatial), get_normalized_adj(semantic)

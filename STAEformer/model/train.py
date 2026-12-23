@@ -219,8 +219,9 @@ if __name__ == "__main__":
     os.environ["CUDA_VISIBLE_DEVICES"] = f"{GPU_ID}"
     DEVICE = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
-    dataset = args.dataset.upper().replace("-", "")
-    data_name = {"METRLA": "METR-LA", "PEMSBAY": "PEMS-BAY"}.get(dataset, dataset)
+    data_name = args.dataset
+    dataset = data_name.upper().replace("-", "")
+    data_name = {"METRLA": "METR-LA", "PEMSBAY": "PEMS-BAY"}.get(dataset, data_name)
     data_path = PROJECT_ROOT / "datasets" / data_name
     model_name = STAEformer.__name__
 
@@ -264,10 +265,10 @@ if __name__ == "__main__":
 
     if dataset in ("METRLA", "PEMSBAY"):
         criterion = MaskedMAELoss()
-    elif dataset in ("PEMS03", "PEMS04", "PEMS07", "PEMS08"):
-        criterion = nn.HuberLoss()
     else:
-        raise ValueError("Unsupported dataset.")
+        # The shared loader exposes the same three channels for every dataset.
+        # Huber is the stable default used by the traffic configurations.
+        criterion = nn.HuberLoss()
 
     optimizer = torch.optim.Adam(
         model.parameters(),

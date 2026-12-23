@@ -172,9 +172,11 @@ if __name__ == "__main__":
     os.environ["CUDA_VISIBLE_DEVICES"] = f"{GPU_ID}"
     DEVICE = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
-    dataset = args.dataset
-    dataset = dataset.upper()
-    data_name = {"METRLA": "METR-LA", "PEMSBAY": "PEMS-BAY"}.get(dataset, dataset)
+    # Keep the directory name exactly as it appears under datasets/, while
+    # using the normalized key used by HimNet.yaml.
+    data_name = args.dataset
+    dataset = data_name.upper().replace("-", "")
+    data_name = {"METRLA": "METR-LA", "PEMSBAY": "PEMS-BAY"}.get(dataset, data_name)
     data_path = os.path.abspath(
         os.path.join(os.path.dirname(__file__), "..", "..", "datasets", data_name)
     )

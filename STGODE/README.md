@@ -34,7 +34,8 @@ Training uses standardized targets and evaluation uses original units.
 Testing uses `utils/metric.py` to report MAE, RMSE and WMAPE for each horizon
 and across all horizons, ignoring zero targets. WMAPE is reported as a ratio.
 The spatial graph uses symmetrized weights from `adj_mx.pkl` via `data.load_adj`.
-FastDTW uses complete training days only. The first run caches distances in
+FastDTW uses all complete days from the full dataset, matching the reference
+semantic-graph construction. The first run caches distances in
 `stgode_dtw_<steps_per_day>_<profile_hash>.npy` in the dataset directory.
 
 ## Reference

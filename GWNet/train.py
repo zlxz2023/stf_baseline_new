@@ -55,7 +55,11 @@ def main():
     np.random.seed(args.seed)
     #load data
     device = torch.device(args.device)
-    sensor_ids, sensor_id_to_ind, adj_mx = util.load_adj(args.adjdata,args.adjtype)
+    if args.aptonly:
+        # Adaptive-only runs do not need a static graph file.
+        adj_mx = []
+    else:
+        sensor_ids, sensor_id_to_ind, adj_mx = util.load_adj(args.adjdata,args.adjtype)
     train_val_test_ratio = [1 - args.val_ratio - args.test_ratio, args.val_ratio, args.test_ratio]
     dataloader = get_dataloader(
         args.data,
