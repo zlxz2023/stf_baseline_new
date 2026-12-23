@@ -1,4 +1,5 @@
 import argparse
+import logging
 import numpy as np
 import os
 import torch
@@ -11,14 +12,15 @@ import sys
 import copy
 
 sys.path.append("..")
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, PROJECT_ROOT)
 from lib.utils import (
-    print_log,
     seed_everything,
     set_cpu_num,
     CustomJSONEncoder,
 )
 from lib.metrics import RMSE_MAE_MAPE
+from utils.logger import get_logger
 from utils.metric import metric
 from data.dataloader import get_dataloader
 from lib.losses import loss_select
@@ -44,6 +46,7 @@ def train(
     log=None,
     save=None,
 ):
+    log = log or logging.getLogger("HimNet")
     if torch.__version__ >= "2.0.0" and compile_model:
         model = torch.compile(model)
 
@@ -63,13 +66,11 @@ def train(
         val_loss_list.append(val_loss)
 
         if (epoch + 1) % verbose == 0:
-            print_log(
-                datetime.datetime.now(),
-                "Epoch",
+            log.info(
+                "Epoch %d  Train Loss = %.5f  Val Loss = %.5f",
                 epoch + 1,
-                " \tTrain Loss = %.5f" % train_loss,
-                "Val Loss = %.5f" % val_loss,
-                log=log,
+                train_loss,
+                val_loss,
             )
 
         if val_loss < min_val_loss:
@@ -102,7 +103,7 @@ def train(
         val_mae,
         val_mape,
     )
-    print_log(out_str, log=log)
+    log.info(out_str)
 
     if plot:
         plt.plot(range(0, epoch + 1), train_loss_list, "-", label="Train Loss")
@@ -120,8 +121,9 @@ def train(
 
 @torch.no_grad()
 def test_model(model, runner, testset_loader, log=None):
+    log = log or logging.getLogger("HimNet")
     model.eval()
-    print_log("--------- Test ---------", log=log)
+    log.info("--------- Test ---------")
 
     start = time.time()
     y_true, y_pred = runner.predict(model, testset_loader)
@@ -145,8 +147,8 @@ def test_model(model, runner, testset_loader, log=None):
             wmape,
         )
 
-    print_log(out_str, log=log, end="")
-    print_log("Inference time: %.2f s" % (end - start), log=log)
+    log.info(out_str.rstrip())
+    log.info("Inference time: %.2f s", end - start)
 
 
 if __name__ == "__main__":
@@ -196,18 +198,14 @@ if __name__ == "__main__":
 
     # ------------------------------- make log file ------------------------------ #
 
-    now = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
-    log_path = f"../logs/"
-    if not os.path.exists(log_path):
-        os.makedirs(log_path)
-    log = os.path.join(log_path, f"{model_name}-{dataset}-{now}.log")
-    log = open(log, "a")
-    log.seek(0)
-    log.truncate()
+    now = datetime.datetime.now()
+    log_dir = os.path.join(PROJECT_ROOT, "runs", "log", model_name, data_name)
+    os.makedirs(log_dir, exist_ok=True)
+    log = get_logger(log_dir, model_name, log_filename=now.strftime("info_%m%d-%H%M.log"))
 
     # ------------------------------- load dataset ------------------------------- #
 
-    print_log(dataset, log=log)
+    log.info("Dataset: %s", data_name)
     dataloaders = get_dataloader(
         data_path,
         train_val_test_ratio=[0.7, 0.1, 0.2],
@@ -219,14 +217,12 @@ if __name__ == "__main__":
     valset_loader = dataloaders["val_loader"]
     testset_loader = dataloaders["test_loader"]
     SCALER = dataloaders["scaler"]
-    print_log(log=log)
 
     # --------------------------- set model saving path -------------------------- #
 
-    save_path = f"../saved_models/"
-    if not os.path.exists(save_path):
-        os.makedirs(save_path)
-    save = os.path.join(save_path, f"{model_name}-{dataset}-{now}.pt")
+    save_path = os.path.join(PROJECT_ROOT, "runs", "checkpoints", model_name, data_name)
+    os.makedirs(save_path, exist_ok=True)
+    save = os.path.join(save_path, f"{model_name}-{dataset}-{now:%Y-%m-%d-%H-%M-%S}.pt")
 
     # ---------------------- set loss, optimizer, scheduler ---------------------- #
 
@@ -249,20 +245,16 @@ if __name__ == "__main__":
 
     runner = HimNetRunner(cfg, device=DEVICE, scaler=SCALER, log=log)
 
-    # --------------------------- print model structure -------------------------- #
+    # --------------------------- log model structure ---------------------------- #
 
-    print_log("---------", model_name, "---------", log=log)
-    print_log(f"Seed = {args.seed}", log=log)
-    print_log(
-        json.dumps(cfg, ensure_ascii=False, indent=4, cls=CustomJSONEncoder), log=log
-    )
-    print_log(runner.model_summary(model, trainset_loader), log=log)
-    print_log(log=log)
+    log.info("--------- %s ---------", model_name)
+    log.info("Seed = %d", args.seed)
+    log.info(json.dumps(cfg, ensure_ascii=False, indent=4, cls=CustomJSONEncoder))
+    log.info("%s", runner.model_summary(model, trainset_loader))
 
     # --------------------------- train and test model --------------------------- #
 
-    print_log(f"Loss: {criterion._get_name()}", log=log)
-    print_log(log=log)
+    log.info("Loss: %s", criterion._get_name())
 
     model = train(
         model,
@@ -281,5 +273,3 @@ if __name__ == "__main__":
     )
 
     test_model(model, runner, testset_loader, log=log)
-
-    log.close()
