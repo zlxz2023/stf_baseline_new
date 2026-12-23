@@ -153,10 +153,18 @@ if args.lr_decay:
     #lr_scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer=optimizer, T_max=64)
 
 #config log path
-current_time = datetime.now().strftime('%Y%m%d%H%M%S')
-current_dir = os.path.dirname(os.path.realpath(__file__))
-log_dir = os.path.join(current_dir,'experiments', args.dataset, current_time)
-args.log_dir = log_dir
+now = datetime.now()
+args.log_dir = os.path.join(
+    project_root, 'runs', 'log', args.model, args.dataset
+)
+args.checkpoint_dir = os.path.join(
+    project_root, 'runs', 'checkpoints', args.model, args.dataset
+)
+args.log_filename = now.strftime('info_%m%d-%H%M.log')
+args.checkpoint_path = os.path.join(
+    args.checkpoint_dir,
+    '{}-{}-{}.pt'.format(args.model, args.dataset, now.strftime('%Y-%m-%d-%H-%M-%S')),
+)
 
 #start training
 trainer = Trainer(model, loss, optimizer, train_loader, val_loader, test_loader, scaler,
@@ -164,8 +172,10 @@ trainer = Trainer(model, loss, optimizer, train_loader, val_loader, test_loader,
 if args.mode == 'train':
     trainer.train()
 elif args.mode == 'test':
-    model.load_state_dict(torch.load('../pre-trained/{}.pth'.format(args.dataset)))
-    print("Load saved model")
+    # model.load_state_dict(torch.load('../pre-trained/{}.pth'.format(args.dataset)))
+    print("请手动指定最佳模型地址")
+    raise ValueError
+    trainer.logger.info("Load saved model")
     trainer.test(model, trainer.args, test_loader, scaler, trainer.logger)
 else:
     raise ValueError

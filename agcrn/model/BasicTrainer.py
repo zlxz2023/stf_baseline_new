@@ -4,7 +4,7 @@ import os
 import time
 import copy
 import numpy as np
-from lib.logger import get_logger
+from utils.logger import get_logger
 from utils.metric import metric
 
 class Trainer(object):
@@ -23,12 +23,15 @@ class Trainer(object):
         self.train_per_epoch = len(train_loader)
         if val_loader != None:
             self.val_per_epoch = len(val_loader)
-        self.best_path = os.path.join(self.args.log_dir, 'best_model.pth')
+        self.best_path = self.args.checkpoint_path
         self.loss_figure_path = os.path.join(self.args.log_dir, 'loss.png')
-        #log
-        if os.path.isdir(args.log_dir) == False and not args.debug:
-            os.makedirs(args.log_dir, exist_ok=True)
-        self.logger = get_logger(args.log_dir, name=args.model, debug=args.debug)
+        os.makedirs(args.log_dir, exist_ok=True)
+        os.makedirs(args.checkpoint_dir, exist_ok=True)
+        self.logger = get_logger(
+            args.log_dir,
+            name=args.model,
+            log_filename=args.log_filename,
+        )
         self.logger.info('Experiment log path in: {}'.format(args.log_dir))
         #if not args.debug:
         #self.logger.info("Argument: %r", args)
