@@ -5,7 +5,7 @@ import time
 import copy
 import numpy as np
 from lib.logger import get_logger
-from lib.metrics import All_Metrics
+from utils.metric import metric
 
 class Trainer(object):
     def __init__(self, model, loss, optimizer, train_loader, val_loader, test_loader,
@@ -44,8 +44,9 @@ class Trainer(object):
                 data = data[..., :self.args.input_dim]
                 label = target[..., :self.args.output_dim]
                 output = self.model(data, target, teacher_forcing_ratio=0.)
-                if self.args.real_value:
-                    label = self.scaler.inverse_transform(label)
+                # 和原版使用相反逻辑，因为本数据y未标准化，而AGCRN标准化了
+                if not self.args.real_value:
+                    label = self.scaler.transform(label)
                 loss = self.loss(output.cuda(), label)
                 #a whole batch of Metr_LA is filtered
                 if not torch.isnan(loss):
@@ -71,8 +72,9 @@ class Trainer(object):
                 teacher_forcing_ratio = 1.
             #data and target shape: B, T, N, F; output shape: B, T, N, F
             output = self.model(data, target, teacher_forcing_ratio=teacher_forcing_ratio)
-            if self.args.real_value:
-                label = self.scaler.inverse_transform(label)
+            # 和原版使用相反逻辑，因为本数据y未标准化，而AGCRN标准化了
+            if not self.args.real_value:
+                label = self.scaler.transform(label)
             loss = self.loss(output.cuda(), label)
             loss.backward()
 
@@ -178,21 +180,22 @@ class Trainer(object):
                 output = model(data, target, teacher_forcing_ratio=0)
                 y_true.append(label)
                 y_pred.append(output)
-        y_true = scaler.inverse_transform(torch.cat(y_true, dim=0))
+        y_true = torch.cat(y_true, dim=0)
+        # y_true = scaler.inverse_transform(torch.cat(y_true, dim=0))
         if args.real_value:
             y_pred = torch.cat(y_pred, dim=0)
         else:
-            y_pred = scaler.inverse_transform(torch.cat(y_pred, dim=0))
-        np.save('./{}_true.npy'.format(args.dataset), y_true.cpu().numpy())
-        np.save('./{}_pred.npy'.format(args.dataset), y_pred.cpu().numpy())
+            y_pred = scaler.transform(torch.cat(y_pred, dim=0))
+        # 不再保存
+        # np.save('./{}_true.npy'.format(args.dataset), y_true.cpu().numpy())
+        # np.save('./{}_pred.npy'.format(args.dataset), y_pred.cpu().numpy())
         for t in range(y_true.shape[1]):
-            mae, rmse, mape, _, _ = All_Metrics(y_pred[:, t, ...], y_true[:, t, ...],
-                                                args.mae_thresh, args.mape_thresh)
-            logger.info("Horizon {:02d}, MAE: {:.2f}, RMSE: {:.2f}, MAPE: {:.4f}%".format(
-                t + 1, mae, rmse, mape*100))
-        mae, rmse, mape, _, _ = All_Metrics(y_pred, y_true, args.mae_thresh, args.mape_thresh)
-        logger.info("Average Horizon, MAE: {:.2f}, RMSE: {:.2f}, MAPE: {:.4f}%".format(
-                    mae, rmse, mape*100))
+            mae, rmse, wmape = metric(y_pred[:, t, ...], y_true[:, t, ...])
+            logger.info("Horizon {:02d}, MAE: {:.2f}, RMSE: {:.2f}, WMAPE: {:.4f}".format(
+                t + 1, mae, rmse, wmape))
+        mae, rmse, wmape = metric(y_pred, y_true)
+        logger.info("Average Horizon, MAE: {:.2f}, RMSE: {:.2f}, WMAPE: {:.4f}".format(
+                    mae, rmse, wmape))
 
     @staticmethod
     def _compute_sampling_threshold(global_step, k):

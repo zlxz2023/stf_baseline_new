@@ -4,6 +4,8 @@ import sys
 file_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 print(file_dir)
 sys.path.append(file_dir)
+project_root = os.path.dirname(file_dir)
+sys.path.insert(0, project_root)
 
 import torch
 import numpy as np
@@ -14,7 +16,7 @@ from datetime import datetime
 from model.AGCRN import AGCRN as Network
 from model.BasicTrainer import Trainer
 from lib.TrainInits import init_seed
-from lib.dataloader import get_dataloader
+from data.dataloader import get_dataloader
 from lib.TrainInits import print_model_parameters
 
 
@@ -107,10 +109,26 @@ for p in model.parameters():
 print_model_parameters(model, only_num=False)
 
 #load dataset
-train_loader, val_loader, test_loader, scaler = get_dataloader(args,
-                                                               normalizer=args.normalizer,
-                                                               tod=args.tod, dow=False,
-                                                               weather=False, single=False)
+data_name = args.dataset
+dataloaders = get_dataloader(
+    dataset_dir=os.path.join(project_root, 'datasets', data_name),
+    train_val_test_ratio=[1 - args.val_ratio - args.test_ratio, args.val_ratio, args.test_ratio],
+    input_len=args.lag,
+    output_len=args.horizon,
+    batch_size=args.batch_size,
+)
+train_loader = dataloaders['train_loader']
+val_loader = dataloaders['val_loader']
+test_loader = dataloaders['test_loader']
+scaler = dataloaders['scaler']
+
+# AGCRN expects the loader to put batches on the model device.
+def collate_on_device(batch):
+    x, y = torch.utils.data.default_collate(batch)
+    return x.to(args.device), y.to(args.device)
+
+for loader in (train_loader, val_loader, test_loader):
+    loader.collate_fn = collate_on_device
 
 #init loss function, optimizer
 if args.loss_func == 'mask_mae':
