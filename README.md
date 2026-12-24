@@ -112,6 +112,7 @@ python STAEformer/model/train.py -d Weather -g 0
 ```
 
 ### ST-Norm
+- 目前验证与原实现效果一致
 
 ```shell
 python GWNet/train.py --data datasets/BeijingAirQuality --num_nodes 7 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm

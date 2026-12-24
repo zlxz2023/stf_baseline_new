@@ -25,9 +25,12 @@ def semantic_distances(values, steps_per_day, dataset_dir):
     days, nodes = len(values) // steps_per_day, values.shape[1]
     if not days:
         raise ValueError('STGODE needs at least one full day for the semantic graph')
-    # Match the reference implementation: normalize using the complete series,
-    # then average corresponding time slots over every complete day.
-    values = (values - values.mean()) / max(values.std(), 1e-12)
+    # Normalize each sensor independently, as in the reference STGODE semantic
+    # graph construction, then average corresponding slots across complete days.
+    sensor_mean = values.mean(axis=0, keepdims=True)
+    sensor_std = values.std(axis=0, keepdims=True)
+    sensor_std = np.maximum(sensor_std, 1e-12)
+    values = (values - sensor_mean) / sensor_std
     profiles = np.mean(
         [values[steps_per_day * day: steps_per_day * (day + 1)] for day in range(days)],
         axis=0,
