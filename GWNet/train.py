@@ -80,7 +80,7 @@ def main():
         supports = None
 
 
-
+    null_val = 0.0 if dataset in ("METR-LA", "PEMS-BAY") else np.nan
     engine = trainer(scaler, args.in_dim, args.seq_length, args.num_nodes, args.nhid, args.dropout,
                          args.learning_rate, args.weight_decay, device, supports, args.gcn_bool, args.addaptadj,
                          adjinit)
@@ -174,9 +174,9 @@ def main():
     realy = torch.cat(realy, dim=0)
     yhat = scaler.inverse_transform(torch.cat(outputs, dim=0)[:realy.size(0)])
     for i in range(realy.size(-1)):
-        mae, rmse, wmape = metric(yhat[..., i], realy[..., i])
+        mae, rmse, wmape = metric(yhat[..., i], realy[..., i], null_val)
         logger.info("Horizon %02d, MAE: %.4f, RMSE: %.4f, WMAPE: %.4f", i + 1, mae, rmse, wmape)
-    mae, rmse, wmape = metric(yhat, realy)
+    mae, rmse, wmape = metric(yhat, realy, null_val)
     logger.info("All Steps, MAE: %.4f, RMSE: %.4f, WMAPE: %.4f", mae, rmse, wmape)
     logger.info("Total time spent: %.4f", time.time() - start_time)
 

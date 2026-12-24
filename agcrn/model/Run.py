@@ -169,9 +169,11 @@ args.checkpoint_path = os.path.join(
     '{}-{}-{}.pt'.format(args.model, args.dataset, now.strftime('%Y-%m-%d-%H-%M-%S')),
 )
 
+
+null_val = 0.0 if args.dataset in ("METR-LA", "PEMS-BAY") else np.nan
 #start training
 trainer = Trainer(model, loss, optimizer, train_loader, val_loader, test_loader, scaler,
-                  args, lr_scheduler=lr_scheduler)
+                  args, lr_scheduler=lr_scheduler, null_val=null_val)
 if args.mode == 'train':
     trainer.train()
 elif args.mode == 'test':

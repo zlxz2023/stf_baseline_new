@@ -9,36 +9,37 @@ def loss_select(name):
     # default loss of each dataset
     if name in ("METRLA", "PEMSBAY"):
         return MaskedMAELoss
-    elif name in ("PEMS03", "PEMS04", "PEMS07", "PEMS08"):
-        return nn.HuberLoss
-
-    elif name in (
-        "MASKEDMAELOSS",
-        "MASKED_MAE_LOSS",
-        "MASKEDMAE",
-        "MASKED_MAE",
-        "MASKMAE",
-        "MASK_MAE",
-        "MMAE",
-    ):
-        return MaskedMAELoss
-    elif name in (
-        "HUBERLOSS",
-        "HUBER_LOSS",
-        "HUBER",
-        "SMOOTHEDL1LOSS",
-        "SMOOTHED_L1_LOSS",
-        "SMOOTHEDL1",
-        "SMOOTHED_L1",
-    ):
-        return nn.HuberLoss
-    elif name in ("MAELOSS", "MAE_LOSS", "MAE", "L1LOSS", "L1_LOSS", "L1"):
-        return nn.L1Loss
-    elif name in ("MSELOSS", "MSE_LOSS", "MSE"):
-        return nn.MSELoss
-
+    # elif name in ("PEMS03", "PEMS04", "PEMS07", "PEMS08"):
     else:
-        raise NotImplementedError
+        return nn.HuberLoss
+
+    # elif name in (
+    #     "MASKEDMAELOSS",
+    #     "MASKED_MAE_LOSS",
+    #     "MASKEDMAE",
+    #     "MASKED_MAE",
+    #     "MASKMAE",
+    #     "MASK_MAE",
+    #     "MMAE",
+    # ):
+    #     return MaskedMAELoss
+    # elif name in (
+    #     "HUBERLOSS",
+    #     "HUBER_LOSS",
+    #     "HUBER",
+    #     "SMOOTHEDL1LOSS",
+    #     "SMOOTHED_L1_LOSS",
+    #     "SMOOTHEDL1",
+    #     "SMOOTHED_L1",
+    # ):
+    #     return nn.HuberLoss
+    # elif name in ("MAELOSS", "MAE_LOSS", "MAE", "L1LOSS", "L1_LOSS", "L1"):
+    #     return nn.L1Loss
+    # elif name in ("MSELOSS", "MSE_LOSS", "MSE"):
+    #     return nn.MSELoss
+
+    # else:
+    #     raise NotImplementedError
 
 
 def masked_mae_loss_vGWN(preds, labels, null_val=0.0):

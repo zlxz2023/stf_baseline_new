@@ -184,7 +184,7 @@ def train(
 
 
 @torch.no_grad()
-def test_model(model, testset_loader, logger):
+def test_model(model, testset_loader, logger, null_val=0.0):
     model.eval()
     logger.info("--------- Test ---------")
 
@@ -194,10 +194,10 @@ def test_model(model, testset_loader, logger):
 
     y_pred = torch.from_numpy(y_pred)
     y_true = torch.from_numpy(y_true)
-    mae, rmse, wmape = metric(y_pred, y_true)
+    mae, rmse, wmape = metric(y_pred, y_true, null_val)
     logger.info("All Steps MAE = %.5f, RMSE = %.5f, WMAPE = %.5f", mae, rmse, wmape)
     for i in range(y_pred.shape[1]):
-        mae, rmse, wmape = metric(y_pred[:, i, :], y_true[:, i, :])
+        mae, rmse, wmape = metric(y_pred[:, i, :], y_true[:, i, :], null_val)
         logger.info("Step %d MAE = %.5f, RMSE = %.5f, WMAPE = %.5f", i + 1, mae, rmse, wmape)
 
     logger.info("Inference time: %.2f s", end - start)
@@ -302,7 +302,7 @@ if __name__ == "__main__":
     )
 
     # --------------------------- train and test model --------------------------- #
-
+    null_val = 0.0 if args.dataset in ("METR-LA", "PEMS-BAY") else np.nan
     logger.info("Loss: %s", criterion._get_name())
 
     model = train(
@@ -320,4 +320,4 @@ if __name__ == "__main__":
         save=checkpoint_path,
     )
 
-    test_model(model, testset_loader, logger)
+    test_model(model, testset_loader, logger, null_val)

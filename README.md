@@ -24,6 +24,7 @@
 `—` 表示该模型依赖静态邻接矩阵，而该数据集没有 `adj_mx.pkl`。其他组合都提供对应训练命令。
 
 ### AGCRN
+- 目前验证与原实现效果一致
 
 从根目录运行，入口会在 Python 进程内切换到 `agcrn/model/`。`--num_nodes` 与数据列数一致。
 
@@ -46,6 +47,7 @@ python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', r
 
 ### GWNet
 - 目前验证与原实现效果一致
+
 无邻接矩阵的数据集使用自适应图。下面命令默认使用 `cuda:0`，CPU 可追加 `--device cpu`。
 
 ```shell
@@ -67,6 +69,7 @@ python GWNet/train.py --data datasets/Weather --num_nodes 21 --batch_size 32 --g
 
 ### HimNet
 - 目前验证与原实现效果一致
+
 入口从 `HimNet/model/HimNet.yaml` 读取配置。
 
 ```shell
@@ -88,6 +91,7 @@ python -c "import os, runpy; os.chdir('HimNet/scripts'); runpy.run_path('train.p
 
 ### STAEformer
 - 目前验证与原实现效果一致
+
 入口从 `STAEformer/model/STAEformer.yaml` 读取配置。
 
 ```shell
@@ -143,6 +147,7 @@ python STGODE/run_stode.py --dataset PEMS08
 
 ### D2STGNN
 - 目前验证与原实现效果一致
+
 ```shell
 python d2stgnn/main.py --dataset KnowAir-BTHSA
 python d2stgnn/main.py --dataset KnowAir-YRD

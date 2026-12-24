@@ -120,7 +120,7 @@ def train(
 
 
 @torch.no_grad()
-def test_model(model, runner, testset_loader, log=None):
+def test_model(model, runner, testset_loader, log=None, null_val=0.0):
     log = log or logging.getLogger("HimNet")
     model.eval()
     log.info("--------- Test ---------")
@@ -131,7 +131,7 @@ def test_model(model, runner, testset_loader, log=None):
 
     y_true = torch.from_numpy(y_true)
     y_pred = torch.from_numpy(y_pred)
-    mae_all, rmse_all, wmape_all = metric(y_pred, y_true)
+    mae_all, rmse_all, wmape_all = metric(y_pred, y_true, null_val)
     out_str = "All Steps RMSE = %.5f, MAE = %.5f, WMAPE = %.5f\n" % (
         rmse_all,
         mae_all,
@@ -139,7 +139,7 @@ def test_model(model, runner, testset_loader, log=None):
     )
     out_steps = y_pred.shape[1]
     for i in range(out_steps):
-        mae, rmse, wmape = metric(y_pred[:, i, :], y_true[:, i, :])
+        mae, rmse, wmape = metric(y_pred[:, i, :], y_true[:, i, :], null_val)
         out_str += "Step %d RMSE = %.5f, MAE = %.5f, WMAPE = %.5f\n" % (
             i + 1,
             rmse,
@@ -255,7 +255,7 @@ if __name__ == "__main__":
     log.info("%s", runner.model_summary(model, trainset_loader))
 
     # --------------------------- train and test model --------------------------- #
-
+    null_val = 0.0 if args.dataset in ("METR-LA", "PEMS-BAY") else np.nan
     log.info("Loss: %s", criterion._get_name())
 
     model = train(
@@ -274,4 +274,4 @@ if __name__ == "__main__":
         save=save,
     )
 
-    test_model(model, runner, testset_loader, log=log)
+    test_model(model, runner, testset_loader, log=log, null_val=null_val)

@@ -9,8 +9,9 @@ from utils.metric import metric
 
 class Trainer(object):
     def __init__(self, model, loss, optimizer, train_loader, val_loader, test_loader,
-                 scaler, args, lr_scheduler=None):
+                 scaler, args, lr_scheduler=None, null_val=0.0):
         super(Trainer, self).__init__()
+        self.null_val = null_val
         self.model = model
         self.loss = loss
         self.optimizer = optimizer
@@ -165,8 +166,8 @@ class Trainer(object):
         torch.save(state, self.best_path)
         self.logger.info("Saving current best model to " + self.best_path)
 
-    @staticmethod
-    def test(model, args, data_loader, scaler, logger, path=None):
+    # @staticmethod
+    def test(self, model, args, data_loader, scaler, logger, path=None):
         if path != None:
             check_point = torch.load(path)
             state_dict = check_point['state_dict']
@@ -193,10 +194,10 @@ class Trainer(object):
         # np.save('./{}_true.npy'.format(args.dataset), y_true.cpu().numpy())
         # np.save('./{}_pred.npy'.format(args.dataset), y_pred.cpu().numpy())
         for t in range(y_true.shape[1]):
-            mae, rmse, wmape = metric(y_pred[:, t, ...], y_true[:, t, ...])
+            mae, rmse, wmape = metric(y_pred[:, t, ...], y_true[:, t, ...], self.null_val)
             logger.info("Horizon {:02d}, MAE: {:.2f}, RMSE: {:.2f}, WMAPE: {:.4f}".format(
                 t + 1, mae, rmse, wmape))
-        mae, rmse, wmape = metric(y_pred, y_true)
+        mae, rmse, wmape = metric(y_pred, y_true, self.null_val)
         logger.info("Average Horizon, MAE: {:.2f}, RMSE: {:.2f}, WMAPE: {:.4f}".format(
                     mae, rmse, wmape))
 

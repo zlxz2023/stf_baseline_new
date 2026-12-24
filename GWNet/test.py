@@ -21,7 +21,10 @@ parser.add_argument('--gcn_bool',action='store_true',help='whether to add graph 
 parser.add_argument('--aptonly',action='store_true',help='whether only adaptive adj')
 parser.add_argument('--addaptadj',action='store_true',help='whether add adaptive adj')
 parser.add_argument('--randomadj',action='store_true',help='whether random initialize adaptive adj')
-parser.add_argument('--seq_length',type=int,default=12,help='')
+parser.add_argument('--input_length',type=int,default=12,help='input sequence length, same as GWNet/train.py')
+parser.add_argument('--seq_length',type=int,default=12,help='output sequence length')
+parser.add_argument('--val_ratio', type=float, default=0.1, help='validation split ratio, same as GWNet/train.py')
+parser.add_argument('--test_ratio', type=float, default=0.2, help='test split ratio, same as GWNet/train.py')
 parser.add_argument('--nhid',type=int,default=32,help='')
 parser.add_argument('--in_dim',type=int,default=2,help='inputs dimension')
 parser.add_argument('--num_nodes',type=int,default=207,help='number of nodes')
@@ -43,6 +46,8 @@ if args.adjdata is None:
 def main():
     logger = util.get_gwnet_logger(args.data)
     logger.info("Arguments: %s", args)
+    if args.val_ratio < 0 or args.test_ratio <= 0 or args.val_ratio + args.test_ratio >= 1:
+        raise ValueError('--val_ratio must be >= 0, --test_ratio must be > 0, and their sum must be < 1')
     device = torch.device(args.device)
 
     _, _, adj_mx = util.load_adj(args.adjdata,args.adjtype)
@@ -55,6 +60,8 @@ def main():
     if args.aptonly:
         supports = None
 
+    dataset = os.path.basename(os.path.normpath(args.data))
+    null_val = 0.0 if dataset in ("METR-LA", "PEMS-BAY") else np.nan
     model =  gwnet(device, args.num_nodes, args.dropout, supports=supports, gcn_bool=args.gcn_bool, addaptadj=args.addaptadj, aptinit=adjinit)
     model.to(device)
     model.load_state_dict(torch.load(args.checkpoint))
@@ -65,8 +72,8 @@ def main():
 
     dataloader = get_dataloader(
         args.data,
-        train_val_test_ratio=[0.7, 0.1, 0.2],
-        input_len=args.seq_length,
+        train_val_test_ratio=[1 - args.val_ratio - args.test_ratio, args.val_ratio, args.test_ratio],
+        input_len=args.input_length,
         output_len=args.seq_length,
         batch_size=args.batch_size,
     )
@@ -85,9 +92,9 @@ def main():
     realy = torch.cat(realy, dim=0)
     yhat = scaler.inverse_transform(torch.cat(outputs, dim=0)[:realy.size(0)])
     for i in range(realy.size(-1)):
-        mae, rmse, wmape = metric(yhat[..., i], realy[..., i])
+        mae, rmse, wmape = metric(yhat[..., i], realy[..., i], null_val)
         logger.info("Horizon %02d, MAE: %.4f, RMSE: %.4f, WMAPE: %.4f", i + 1, mae, rmse, wmape)
-    mae, rmse, wmape = metric(yhat, realy)
+    mae, rmse, wmape = metric(yhat, realy, null_val)
     logger.info("All Steps, MAE: %.4f, RMSE: %.4f, WMAPE: %.4f", mae, rmse, wmape)
 
 
