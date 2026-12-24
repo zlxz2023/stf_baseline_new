@@ -155,10 +155,11 @@ class trainer():
         realy = torch.cat(targets, dim=0)
 
         for i in range(yhat.size(2)):
-            mae, rmse, wmape = metric(yhat[:, :, i], realy[:, :, i])
+            # mae, rmse, wmape = metric(yhat[:, :, i], realy[:, :, i])
+            mae, rmse, wmape = metric(yhat[:, :, i], realy[:, :, i], null_val=self.train_null_val)
             self.logger.info(f'Test horizon {i + 1} MAE = {mae:.5f}, RMSE = {rmse:.5f}, WMAPE = {wmape:.5f}')
-
-        mae, rmse, wmape = metric(yhat, realy)
+        # mae, rmse, wmape = metric(yhat, realy)
+        mae, rmse, wmape = metric(yhat, realy, null_val=self.train_null_val)
         self.logger.info(f'Test All Steps MAE = {mae:.5f}, RMSE = {rmse:.5f}, WMAPE = {wmape:.5f}')
 
         if save:

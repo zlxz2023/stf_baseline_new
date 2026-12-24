@@ -67,9 +67,9 @@ def masked_wmape(preds, labels, null_val=np.nan):
     return torch.sum(loss) / torch.sum(denominator)
 
 
-def metric(pred, real):
-    mae = masked_mae(pred,real,0.0).item()
-    rmse = masked_rmse(pred,real,0.0).item()
-    wmape = masked_wmape(pred,real,0.0).item()
-    # mape = masked_mape(pred,real,0.0).item()
+def metric(pred, real, null_val=0.0):
+    mae = masked_mae(pred,real,null_val).item()
+    rmse = masked_rmse(pred,real,null_val).item()
+    wmape = masked_wmape(pred,real,null_val).item()
+    # mape = masked_mape(pred,real,null_val).item()
     return mae,rmse,wmape

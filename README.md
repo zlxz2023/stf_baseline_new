@@ -28,24 +28,24 @@
 从根目录运行，入口会在 Python 进程内切换到 `agcrn/model/`。`--num_nodes` 与数据列数一致。
 
 ```shell
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset BeijingAirQuality --num_nodes 7 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset ETTh1 --num_nodes 7 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset ETTh2 --num_nodes 7 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset Electricity --num_nodes 321 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset ExchangeRate --num_nodes 8 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset KnowAir-BTHSA --num_nodes 228 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset KnowAir-YRD --num_nodes 127 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset METR-LA --num_nodes 207 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS-BAY --num_nodes 325 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS03 --num_nodes 358 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS04 --num_nodes 307 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS07 --num_nodes 883 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS08 --num_nodes 170 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset Weather --num_nodes 21 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset BeijingAirQuality --num_nodes 7 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset ETTh1 --num_nodes 7 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset ETTh2 --num_nodes 7 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset Electricity --num_nodes 321 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset ExchangeRate --num_nodes 8 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset KnowAir-BTHSA --num_nodes 228 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset KnowAir-YRD --num_nodes 127 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset METR-LA --num_nodes 207 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --loss_func mask_mae
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS-BAY --num_nodes 325 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --loss_func mask_mae
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS03 --num_nodes 358 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS04 --num_nodes 307 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS07 --num_nodes 883 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS08 --num_nodes 170 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset Weather --num_nodes 21 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
 ```
 
 ### GWNet
-
+- 目前验证与原实现效果一致
 无邻接矩阵的数据集使用自适应图。下面命令默认使用 `cuda:0`，CPU 可追加 `--device cpu`。
 
 ```shell
@@ -66,7 +66,7 @@ python GWNet/train.py --data datasets/Weather --num_nodes 21 --batch_size 32 --g
 ```
 
 ### HimNet
-
+- 目前验证与原实现效果一致
 入口从 `HimNet/model/HimNet.yaml` 读取配置。
 
 ```shell
@@ -87,7 +87,7 @@ python -c "import os, runpy; os.chdir('HimNet/scripts'); runpy.run_path('train.p
 ```
 
 ### STAEformer
-
+- 目前验证与原实现效果一致
 入口从 `STAEformer/model/STAEformer.yaml` 读取配置。
 
 ```shell
@@ -142,7 +142,7 @@ python STGODE/run_stode.py --dataset PEMS08
 ```
 
 ### D2STGNN
-
+- 目前验证与原实现效果一致
 ```shell
 python d2stgnn/main.py --dataset KnowAir-BTHSA
 python d2stgnn/main.py --dataset KnowAir-YRD

@@ -109,7 +109,8 @@ def main():
     model   = D2STGNN(**model_args).to(device)
 
     # get a trainer
-    train_null_val = np.nan if dataset_name in ('PEMS04', 'PEMS08') else 0.0
+    # train_null_val = np.nan if dataset_name in ('PEMS04', 'PEMS08') else 0.0
+    train_null_val = 0.0 if dataset_name in ('METR-LA', 'PEMS-BAY') else np.nan
     engine = trainer(scaler, model, logger=logger, train_null_val=train_null_val, **optim_args)
     early_stopping = EarlyStopping(optim_args['patience'], save_path, logger=logger)
 
