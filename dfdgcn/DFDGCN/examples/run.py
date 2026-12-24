@@ -1,10 +1,22 @@
 import os
 import sys
 from argparse import ArgumentParser
+from types import ModuleType
 
 # TODO: remove it when basicts can be installed by pip
 sys.path.append(os.path.abspath(__file__ + "/../.."))
 import torch
+
+class _DisabledSummaryWriter:
+    def __getattr__(self, name):
+        return lambda *args, **kwargs: None
+
+# EasyTorch imports SummaryWriter at startup. DFDGCN does not use TensorBoard.
+tensorboard_module = ModuleType("torch.utils.tensorboard")
+tensorboard_module.SummaryWriter = _DisabledSummaryWriter
+sys.modules["torch.utils.tensorboard"] = tensorboard_module
+torch.utils.tensorboard = tensorboard_module
+
 from basicts import launch_training
 
 torch.set_num_threads(1) # aviod high cpu avg usage
