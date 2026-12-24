@@ -132,7 +132,10 @@ for loader in (train_loader, val_loader, test_loader):
 
 #init loss function, optimizer
 if args.loss_func == 'mask_mae':
-    loss = masked_mae_loss(scaler, mask_value=0.0)
+    loss = masked_mae_loss(
+        None if args.real_value else scaler,
+        mask_value=0.0
+    )
 elif args.loss_func == 'mae':
     loss = torch.nn.L1Loss().to(args.device)
 elif args.loss_func == 'mse':

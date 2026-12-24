@@ -188,7 +188,7 @@ class Trainer(object):
         if args.real_value:
             y_pred = torch.cat(y_pred, dim=0)
         else:
-            y_pred = scaler.transform(torch.cat(y_pred, dim=0))
+            y_pred = scaler.inverse_transform(torch.cat(y_pred, dim=0))
         # 不再保存
         # np.save('./{}_true.npy'.format(args.dataset), y_true.cpu().numpy())
         # np.save('./{}_pred.npy'.format(args.dataset), y_pred.cpu().numpy())
