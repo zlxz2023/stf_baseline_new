@@ -15,13 +15,12 @@ from .arch import STID
 ############################## Hot Parameters ##############################
 # Dataset & Metrics configuration
 DATA_NAME = 'PEMS07'  # Dataset name
-regular_settings = get_regular_settings(DATA_NAME)
-INPUT_LEN = regular_settings['INPUT_LEN']  # Length of input sequence
-OUTPUT_LEN = regular_settings['OUTPUT_LEN']  # Length of output sequence
-TRAIN_VAL_TEST_RATIO = regular_settings['TRAIN_VAL_TEST_RATIO']  # Train/Validation/Test split ratios
-NORM_EACH_CHANNEL = regular_settings['NORM_EACH_CHANNEL'] # Whether to normalize each channel of the data
-RESCALE = regular_settings['RESCALE'] # Whether to rescale the data
-NULL_VAL = regular_settings['NULL_VAL'] # Null value in the data
+# regular_settings = get_regular_settings(DATA_NAME)
+INPUT_LEN = 12  # Length of input sequence
+OUTPUT_LEN = 12  # Length of output sequence
+TRAIN_VAL_TEST_RATIO = [0.6, 0.2, 0.2]  # Train/Validation/Test split ratios
+NORM_EACH_CHANNEL = True  # Whether to normalize each channel of the data
+RESCALE = False  # Whether to rescale the data
 # Model architecture and parameters
 MODEL_ARCH = STID
 MODEL_PARAM = {
@@ -93,15 +92,15 @@ CFG.METRICS.FUNCS = EasyDict({
                                 'RMSE': masked_rmse,
                             })
 CFG.METRICS.TARGET = 'MAE'
-CFG.METRICS.NULL_VAL = NULL_VAL
-
+CFG.METRICS.NULL_VAL = float('nan')
 ############################## Training Configuration ##############################
 CFG.TRAIN = EasyDict()
 CFG.TRAIN.NUM_EPOCHS = NUM_EPOCHS
 CFG.TRAIN.CKPT_SAVE_DIR = os.path.join(
+    'runs',
     'checkpoints',
     MODEL_ARCH.__name__,
-    '_'.join([DATA_NAME, str(CFG.TRAIN.NUM_EPOCHS), str(INPUT_LEN), str(OUTPUT_LEN)])
+    DATA_NAME,
 )
 CFG.TRAIN.LOSS = masked_mae
 # Optimizer settings

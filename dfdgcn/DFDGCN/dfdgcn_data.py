@@ -76,7 +76,10 @@ class DFDGCNRunner(BaseTimeSeriesForecastingRunner):
         }, str(self.best_path), self.logger)
 
     def compute_test_metrics(self, prediction, target):
-        return dict(zip(self.test_metric_names, metric(prediction, target)))
+        return dict(zip(
+            self.test_metric_names,
+            metric(prediction, target, null_val=self.null_val),
+        ))
 
     def init_data(self, cfg):
         data = cfg.TRAIN.DATA

@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Dict
 
 import torch
@@ -17,6 +18,67 @@ class SimpleTimeSeriesForecastingRunner(BaseTimeSeriesForecastingRunner):
         super().__init__(cfg)
         self.forward_features = cfg['MODEL'].get('FORWARD_FEATURES', None)
         self.target_features = cfg['MODEL'].get('TARGET_FEATURES', None)
+        self._data_loaders = None
+        self.rescale = cfg.get('SCALER', {}).get('PARAM', {}).get('rescale', False)
+
+    def build_scaler(self, cfg: Dict):
+        # The shared data loader fits its scaler from the CSV training split.
+        return None
+
+    def _get_data_loaders(self, cfg: Dict):
+        if self._data_loaders is None:
+            from data import get_dataloader
+
+            project_root = Path(__file__).resolve().parents[4]
+            dataset_dir = project_root / 'datasets' / cfg['DATASET']['NAME']
+            params = cfg['DATASET']['PARAM']
+            train_data = cfg['TRAIN']['DATA']
+            self._data_loaders = get_dataloader(
+                dataset_dir=str(dataset_dir),
+                train_val_test_ratio=params['train_val_test_ratio'],
+                input_len=params['input_len'],
+                output_len=params['output_len'],
+                batch_size=train_data['BATCH_SIZE'],
+                shuffle=train_data.get('SHUFFLE', True),
+                num_workers=train_data.get('NUM_WORKERS', 0),
+            )
+            self.scaler = self._data_loaders['scaler']
+        return self._data_loaders
+
+    def build_train_data_loader(self, cfg: Dict):
+        loader = self._get_data_loaders(cfg)['train_loader']
+        self.iter_per_epoch = len(loader)
+        return loader
+
+    def build_val_data_loader(self, cfg: Dict):
+        return self._get_data_loaders(cfg)['val_loader']
+
+    def build_test_data_loader(self, cfg: Dict):
+        return self._get_data_loaders(cfg)['test_loader']
+
+    def preprocessing(self, input_data: Dict) -> Dict:
+        if not isinstance(input_data, dict):
+            history, future = input_data
+            input_data = {'inputs': history, 'target': future}
+
+        # The shared loader already normalizes the historical value channel.
+        # Normalize the raw target value with the same train-split statistics.
+        input_data['target'] = input_data['target'].clone()
+        input_data['target'][..., 0] = self.scaler.transform(input_data['target'][..., 0])
+
+        # STID expects day of week in [0, 1), while the shared loader emits 0..6.
+        input_data['inputs'] = input_data['inputs'].clone()
+        input_data['target'][..., 2] /= 7.0
+        input_data['inputs'][..., 2] /= 7.0
+        return input_data
+
+    def postprocessing(self, input_data: Dict) -> Dict:
+        if self.rescale:
+            input_data['prediction'] = self.scaler.inverse_transform(input_data['prediction'])
+            input_data['target'] = self.scaler.inverse_transform(input_data['target'])
+            input_data['inputs'] = input_data['inputs'].clone()
+            input_data['inputs'][..., 0] = self.scaler.inverse_transform(input_data['inputs'][..., 0])
+        return input_data
 
     def select_input_features(self, data: torch.Tensor) -> torch.Tensor:
         """

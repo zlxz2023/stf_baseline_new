@@ -17,6 +17,7 @@ from torch.nn.parallel import DistributedDataParallel as DDP
 
 from .base_runner import BaseRunner
 from ..metrics import masked_mae, masked_mape, masked_rmse, masked_wape, masked_mse
+from utils.metric import metric as shared_metric
 
 
 class BaseTimeSeriesForecastingRunner(BaseRunner):
@@ -183,7 +184,7 @@ class BaseTimeSeriesForecastingRunner(BaseRunner):
             self.need_setup_graph = False
 
         super().init_test(cfg)
-        for key in self.metrics:
+        for key in ('MAE', 'RMSE', 'WMAPE'):
             self.register_epoch_meter(f'test_{key}', 'test', '{:.4f}')
 
     def build_train_dataset(self, cfg: Dict):
@@ -474,33 +475,42 @@ class BaseTimeSeriesForecastingRunner(BaseRunner):
             metric_item = self.metric_forward(metric_func, forward_return)
             self.update_epoch_meter(f'val_{metric_name}', metric_item.item())
 
-    def compute_evaluation_metrics(self, returns_all: Dict):
+    def compute_evaluation_metrics(self, returns_all: Dict, null_val=None):
         """Compute metrics for evaluating model performance during the test process.
 
         Args:
             returns_all (Dict): Must contain keys: inputs, prediction, target.
+            null_val (float): Value treated as missing during test metric calculation.
         """
+
+        if null_val is None:
+            null_val = self.null_val
 
         metrics_results = {}
         for i in self.evaluation_horizons:
             pred = returns_all['prediction'][:, i, :, :]
             real = returns_all['target'][:, i, :, :]
-
-            metrics_results[f'horizon_{i + 1}'] = {}
-            metric_repr = ''
-            for metric_name, metric_func in self.metrics.items():
-                if metric_name.lower() == 'mase':
-                    continue # MASE needs to be calculated after all horizons
-                metric_item = self.metric_forward(metric_func, {'prediction': pred, 'target': real})
-                metric_repr += f', Test {metric_name}: {metric_item.item():.4f}'
-                metrics_results[f'horizon_{i + 1}'][metric_name] = metric_item.item()
+            mae, rmse, wmape = shared_metric(pred, real, null_val=null_val)
+            horizon_metrics = {'MAE': mae, 'RMSE': rmse, 'WMAPE': wmape}
+            metrics_results[f'horizon_{i + 1}'] = horizon_metrics
+            metric_repr = ''.join(
+                f', Test {name}: {value:.4f}' for name, value in horizon_metrics.items()
+            )
             self.logger.info(f'Evaluate best model on test data for horizon {i + 1}{metric_repr}')
 
         metrics_results['overall'] = {}
-        for metric_name, metric_func in self.metrics.items():
-            metric_item = self.metric_forward(metric_func, returns_all)
-            self.update_epoch_meter(f'test_{metric_name}', metric_item.item())
-            metrics_results['overall'][metric_name] = metric_item.item()
+        mae, rmse, wmape = shared_metric(
+            returns_all['prediction'],
+            returns_all['target'],
+            null_val=null_val,
+        )
+        for metric_name, metric_value in (
+            ('MAE', mae),
+            ('RMSE', rmse),
+            ('WMAPE', wmape),
+        ):
+            self.update_epoch_meter(f'test_{metric_name}', metric_value)
+            metrics_results['overall'][metric_name] = metric_value
 
         return metrics_results
 
@@ -536,7 +546,10 @@ class BaseTimeSeriesForecastingRunner(BaseRunner):
         inputs = torch.cat(inputs, dim=0)
 
         returns_all = {'prediction': prediction, 'target': target, 'inputs': inputs}
-        metrics_results = self.compute_evaluation_metrics(returns_all)
+        metrics_results = self.compute_evaluation_metrics(
+            returns_all,
+            null_val=self.null_val,
+        )
 
         # save
         if save_results:
@@ -589,10 +602,7 @@ class BaseTimeSeriesForecastingRunner(BaseRunner):
                 'optim_state_dict': self.optim.state_dict(),
                 'best_metrics': self.best_metrics
             }
-            ckpt_path = os.path.join(
-                self.ckpt_save_dir,
-                '{}_best_{}.pt'.format(self.model_name, metric_name.replace('/', '_'))
-            )
+            ckpt_path = str(self.best_path)
             save_ckpt(ckpt_dict, ckpt_path, self.logger)
             self.current_patience = self.early_stopping_patience # reset patience
         else:
@@ -613,10 +623,7 @@ class BaseTimeSeriesForecastingRunner(BaseRunner):
 
         if hasattr(cfg, 'TEST'):
             # evaluate the best model on the test set
-            best_model_path = os.path.join(
-                self.ckpt_save_dir,
-                '{}_best_val_{}.pt'.format(self.model_name, self.target_metrics.replace('/', '_'))
-            )
+            best_model_path = str(self.best_path)
             self.logger.info('Evaluating the best model on the test set.')
             self.load_model(ckpt_path=best_model_path, strict=True)
             self.test_pipeline(cfg=cfg, train_epoch=train_epoch, save_metrics=True, save_results=True)

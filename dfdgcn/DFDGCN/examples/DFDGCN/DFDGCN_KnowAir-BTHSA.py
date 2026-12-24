@@ -83,7 +83,7 @@ CFG.TRAIN.CLIP_GRAD_PARAM = {
 }
 CFG.TRAIN.NUM_EPOCHS = 200
 CFG.TRAIN.CKPT_SAVE_DIR = str(RUNS_DIR / "checkpoints" / CFG.MODEL.NAME / CFG.DATASET_NAME)
-CFG.TRAIN.NULL_VAL = 0.0
+CFG.TRAIN.NULL_VAL = float('nan')
 # Shared batch size and worker count for all three splits.
 CFG.TRAIN.DATA = EasyDict()
 CFG.TRAIN.DATA.BATCH_SIZE = 64

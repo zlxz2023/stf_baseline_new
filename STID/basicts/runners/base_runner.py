@@ -1,5 +1,9 @@
+import logging
 import os
+import sys
 import time
+from datetime import datetime
+from pathlib import Path
 from typing import Dict, Optional
 
 import torch
@@ -10,6 +14,12 @@ from torch.utils.data import DataLoader
 from easytorch import Runner
 from easytorch.utils import master_only
 from easytorch.core.data_loader import build_data_loader
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from utils.logger import get_logger
 
 
 class BaseRunner(Runner):
@@ -29,6 +39,14 @@ class BaseRunner(Runner):
         """
 
         super().__init__(cfg)
+        self.dataset_name = cfg.get('DATASET', {}).get('NAME', 'Unknown Dataset')
+        self.log_dir = PROJECT_ROOT / 'runs' / 'log' / self.model_name / self.dataset_name
+        self.checkpoint_dir = PROJECT_ROOT / 'runs' / 'checkpoints' / self.model_name / self.dataset_name
+        timestamp = datetime.now().strftime('%Y-%m-%d-%H-%M-%S')
+        self.best_path = self.checkpoint_dir / f'{self.model_name}-{self.dataset_name}-{timestamp}.pt'
+        self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
+        self.init_logger()
+        self.logger.info('Best model path: %s', self.best_path)
 
         # validate every `val_interval` epochs if configured
         self.val_interval = cfg.get('VAL', {}).get('INTERVAL', 1)
@@ -46,8 +64,25 @@ class BaseRunner(Runner):
             self.to_running_device = to_device
 
         # set process title
-        proctitle_name = f"{cfg['MODEL'].get('NAME')}({cfg.get('DATASET', {}).get('NAME', 'Unknown Dataset')})"
+        proctitle_name = f'{self.model_name}({self.dataset_name})'
         setproctitle.setproctitle(f'{proctitle_name}@BasicTS')
+
+    @master_only
+    def init_logger(self, **kwargs) -> None:
+        if self.logger.name == self.model_name:
+            return
+        self.log_dir.mkdir(parents=True, exist_ok=True)
+        # get_logger adds handlers on every call, including subsequent runs in this process.
+        logger = logging.getLogger(self.model_name)
+        for handler in logger.handlers[:]:
+            logger.removeHandler(handler)
+            handler.close()
+        logger.propagate = False
+        self.logger = get_logger(
+            self.log_dir,
+            self.model_name,
+            log_filename=time.strftime('info_%m%d-%H%M.log'),
+        )
 
     @staticmethod
     def define_model(cfg: Dict) -> nn.Module:

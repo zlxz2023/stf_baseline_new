@@ -47,7 +47,13 @@ def evaluation_func(cfg: Dict,
 
         # load the model checkpoint
         if ckpt_path is None or not os.path.exists(ckpt_path):
-            ckpt_path_auto = os.path.join(runner.ckpt_save_dir, '{}_best_val_{}.pt'.format(runner.model_name, runner.target_metrics.replace('/', '_')))
+            ckpt_path_auto = str(runner.best_path)
+            if not os.path.exists(ckpt_path_auto):
+                candidates = sorted(
+                    runner.checkpoint_dir.glob(f'{runner.model_name}-{runner.dataset_name}-*.pt')
+                )
+                if candidates:
+                    ckpt_path_auto = str(candidates[-1])
             logger.info(f'Checkpoint file not found at {ckpt_path}. Loading the best model checkpoint `{ckpt_path_auto}` automatically.')
             if not os.path.exists(ckpt_path_auto):
                 raise FileNotFoundError(f'Checkpoint file not found at {ckpt_path}')
