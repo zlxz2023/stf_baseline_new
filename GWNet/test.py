@@ -21,6 +21,8 @@ parser.add_argument('--gcn_bool',action='store_true',help='whether to add graph 
 parser.add_argument('--aptonly',action='store_true',help='whether only adaptive adj')
 parser.add_argument('--addaptadj',action='store_true',help='whether add adaptive adj')
 parser.add_argument('--randomadj',action='store_true',help='whether random initialize adaptive adj')
+parser.add_argument('--snorm', action='store_true', help='enable spatial normalization')
+parser.add_argument('--tnorm', action='store_true', help='enable temporal normalization')
 parser.add_argument('--input_length',type=int,default=12,help='input sequence length, same as GWNet/train.py')
 parser.add_argument('--seq_length',type=int,default=12,help='output sequence length')
 parser.add_argument('--val_ratio', type=float, default=0.1, help='validation split ratio, same as GWNet/train.py')
@@ -62,7 +64,7 @@ def main():
 
     dataset = os.path.basename(os.path.normpath(args.data))
     null_val = 0.0 if dataset in ("METR-LA", "PEMS-BAY") else np.nan
-    model =  gwnet(device, args.num_nodes, args.dropout, supports=supports, gcn_bool=args.gcn_bool, addaptadj=args.addaptadj, aptinit=adjinit)
+    model = gwnet(device, args.num_nodes, args.dropout, supports=supports, gcn_bool=args.gcn_bool, addaptadj=args.addaptadj, aptinit=adjinit, in_dim=args.in_dim, out_dim=args.seq_length, residual_channels=args.nhid, dilation_channels=args.nhid, skip_channels=args.nhid * 8, end_channels=args.nhid * 16, snorm_bool=args.snorm, tnorm_bool=args.tnorm)
     model.to(device)
     model.load_state_dict(torch.load(args.checkpoint))
     model.eval()

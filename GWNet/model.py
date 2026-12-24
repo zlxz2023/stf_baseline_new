@@ -5,6 +5,50 @@ from torch.autograd import Variable
 import sys
 
 
+class SNorm(nn.Module):
+    def __init__(self,  channels):
+        super(SNorm, self).__init__()
+        self.beta = nn.Parameter(torch.zeros(channels))
+        self.gamma = nn.Parameter(torch.ones(channels))
+
+    def forward(self, x):
+        x_norm = (x - x.mean(2, keepdims=True)) / (x.var(2, keepdims=True, unbiased=True) + 0.00001) ** 0.5
+
+        out = x_norm * self.gamma.view(1, -1, 1, 1) + self.beta.view(1, -1, 1, 1)
+        return out
+
+
+class TNorm(nn.Module):
+    def __init__(self,  num_nodes, channels, track_running_stats=True, momentum=0.1):
+        super(TNorm, self).__init__()
+        self.track_running_stats = track_running_stats
+        self.beta = nn.Parameter(torch.zeros(1, channels, num_nodes, 1))
+        self.gamma = nn.Parameter(torch.ones(1, channels, num_nodes, 1))
+        self.register_buffer('running_mean', torch.zeros(1, channels, num_nodes, 1))
+        self.register_buffer('running_var', torch.ones(1, channels, num_nodes, 1))
+        self.momentum = momentum
+
+    def forward(self, x):
+        if self.track_running_stats:
+            mean = x.mean((0, 3), keepdims=True)
+            var = x.var((0, 3), keepdims=True, unbiased=False)
+            if self.training:
+                n = x.shape[3] * x.shape[0]
+                with torch.no_grad():
+                    self.running_mean = self.momentum * mean + (1 - self.momentum) * self.running_mean
+                    unbiased_var = var * n / max(n - 1, 1)
+                    self.running_var = self.momentum * unbiased_var + (1 - self.momentum) * self.running_var
+            else:
+                mean = self.running_mean
+                var = self.running_var
+        else:
+            mean = x.mean((3), keepdims=True)
+            var = x.var((3), keepdims=True, unbiased=True)
+        x_norm = (x - mean) / (var + 0.00001) ** 0.5
+        out = x_norm * self.gamma + self.beta
+        return out
+
+
 class nconv(nn.Module):
     def __init__(self):
         super(nconv,self).__init__()
@@ -47,13 +91,15 @@ class gcn(nn.Module):
 
 
 class gwnet(nn.Module):
-    def __init__(self, device, num_nodes, dropout=0.3, supports=None, gcn_bool=True, addaptadj=True, aptinit=None, in_dim=2,out_dim=12,residual_channels=32,dilation_channels=32,skip_channels=256,end_channels=512,kernel_size=2,blocks=4,layers=2):
+    def __init__(self, device, num_nodes, dropout=0.3, supports=None, gcn_bool=True, addaptadj=True, aptinit=None, in_dim=2,out_dim=12,residual_channels=32,dilation_channels=32,skip_channels=256,end_channels=512,kernel_size=2,blocks=4,layers=2,snorm_bool=False,tnorm_bool=False):
         super(gwnet, self).__init__()
         self.dropout = dropout
         self.blocks = blocks
         self.layers = layers
         self.gcn_bool = gcn_bool
         self.addaptadj = addaptadj
+        self.snorm_bool = snorm_bool
+        self.tnorm_bool = tnorm_bool
 
         self.filter_convs = nn.ModuleList()
         self.gate_convs = nn.ModuleList()
@@ -61,6 +107,9 @@ class gwnet(nn.Module):
         self.skip_convs = nn.ModuleList()
         self.bn = nn.ModuleList()
         self.gconv = nn.ModuleList()
+        self.snorm = nn.ModuleList()
+        self.tnorm = nn.ModuleList()
+        norm_input_channels = residual_channels * (1 + int(snorm_bool) + int(tnorm_bool))
 
         self.start_conv = nn.Conv2d(in_channels=in_dim,
                                     out_channels=residual_channels,
@@ -98,11 +147,11 @@ class gwnet(nn.Module):
             new_dilation = 1
             for i in range(layers):
                 # dilated convolutions
-                self.filter_convs.append(nn.Conv2d(in_channels=residual_channels,
+                self.filter_convs.append(nn.Conv2d(in_channels=norm_input_channels,
                                                    out_channels=dilation_channels,
                                                    kernel_size=(1,kernel_size),dilation=new_dilation))
 
-                self.gate_convs.append(nn.Conv2d(in_channels=residual_channels,
+                self.gate_convs.append(nn.Conv2d(in_channels=norm_input_channels,
                                                  out_channels=dilation_channels,
                                                  kernel_size=(1, kernel_size), dilation=new_dilation))
 
@@ -116,6 +165,10 @@ class gwnet(nn.Module):
                                                  out_channels=skip_channels,
                                                  kernel_size=(1, 1)))
                 self.bn.append(nn.BatchNorm2d(residual_channels))
+                if snorm_bool:
+                    self.snorm.append(SNorm(residual_channels))
+                if tnorm_bool:
+                    self.tnorm.append(TNorm(num_nodes, residual_channels))
                 new_dilation *=2
                 receptive_field += additional_scope
                 additional_scope *= 2
@@ -170,9 +223,15 @@ class gwnet(nn.Module):
             #residual = dilation_func(x, dilation, init_dilation, i)
             residual = x
             # dilated convolution
-            filter = self.filter_convs[i](residual)
+            norm_inputs = [residual]
+            if self.tnorm_bool:
+                norm_inputs.append(self.tnorm[i](residual))
+            if self.snorm_bool:
+                norm_inputs.append(self.snorm[i](residual))
+            norm_input = torch.cat(norm_inputs, dim=1)
+            filter = self.filter_convs[i](norm_input)
             filter = torch.tanh(filter)
-            gate = self.gate_convs[i](residual)
+            gate = self.gate_convs[i](norm_input)
             gate = torch.sigmoid(gate)
             x = filter * gate
 

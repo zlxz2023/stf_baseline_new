@@ -21,6 +21,8 @@ parser.add_argument('--gcn_bool',action='store_true',help='whether to add graph 
 parser.add_argument('--aptonly',action='store_true',help='whether only adaptive adj')
 parser.add_argument('--addaptadj',action='store_true',help='whether add adaptive adj')
 parser.add_argument('--randomadj',action='store_true',help='whether random initialize adaptive adj')
+parser.add_argument('--snorm', action='store_true', help='enable spatial normalization')
+parser.add_argument('--tnorm', action='store_true', help='enable temporal normalization')
 parser.add_argument('--input_length',type=int,default=12,help='input sequence length')
 parser.add_argument('--seq_length',type=int,default=12,help='output sequence length')
 parser.add_argument('--val_ratio', default=0.1, type=float)
@@ -83,7 +85,7 @@ def main():
     null_val = 0.0 if dataset in ("METR-LA", "PEMS-BAY") else np.nan
     engine = trainer(scaler, args.in_dim, args.seq_length, args.num_nodes, args.nhid, args.dropout,
                          args.learning_rate, args.weight_decay, device, supports, args.gcn_bool, args.addaptadj,
-                         adjinit)
+                         adjinit, snorm_bool=args.snorm, tnorm_bool=args.tnorm)
 
 
     logger.info("start training...")

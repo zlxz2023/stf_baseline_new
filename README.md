@@ -114,20 +114,20 @@ python STAEformer/model/train.py -d Weather -g 0
 ### ST-Norm
 
 ```shell
-python ST-Norm/main.py --mode train --dataset BeijingAirQuality --n_his 12 --n_pred 12 --batch_size 32
-python ST-Norm/main.py --mode train --dataset ETTh1 --n_his 12 --n_pred 12 --batch_size 32
-python ST-Norm/main.py --mode train --dataset ETTh2 --n_his 12 --n_pred 12 --batch_size 32
-python ST-Norm/main.py --mode train --dataset Electricity --n_his 12 --n_pred 12 --batch_size 32
-python ST-Norm/main.py --mode train --dataset ExchangeRate --n_his 12 --n_pred 12 --batch_size 32
-python ST-Norm/main.py --mode train --dataset KnowAir-BTHSA --n_his 12 --n_pred 12 --batch_size 32
-python ST-Norm/main.py --mode train --dataset KnowAir-YRD --n_his 12 --n_pred 12 --batch_size 32
-python ST-Norm/main.py --mode train --dataset METR-LA --n_his 12 --n_pred 12 --batch_size 32
-python ST-Norm/main.py --mode train --dataset PEMS-BAY --n_his 12 --n_pred 12 --batch_size 32
-python ST-Norm/main.py --mode train --dataset PEMS03 --n_his 12 --n_pred 12 --batch_size 32
-python ST-Norm/main.py --mode train --dataset PEMS04 --n_his 12 --n_pred 12 --batch_size 32
-python ST-Norm/main.py --mode train --dataset PEMS07 --n_his 12 --n_pred 12 --batch_size 32
-python ST-Norm/main.py --mode train --dataset PEMS08 --n_his 12 --n_pred 12 --batch_size 32
-python ST-Norm/main.py --mode train --dataset Weather --n_his 12 --n_pred 12 --batch_size 32
+python GWNet/train.py --data datasets/BeijingAirQuality --num_nodes 7 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm
+python GWNet/train.py --data datasets/ETTh1 --num_nodes 7 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm
+python GWNet/train.py --data datasets/ETTh2 --num_nodes 7 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm
+python GWNet/train.py --data datasets/Electricity --num_nodes 321 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm
+python GWNet/train.py --data datasets/ExchangeRate --num_nodes 8 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm
+python GWNet/train.py --data datasets/KnowAir-BTHSA --num_nodes 228 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/KnowAir-BTHSA/adj_mx.pkl --adjtype doubletransition --snorm --tnorm
+python GWNet/train.py --data datasets/KnowAir-YRD --num_nodes 127 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/KnowAir-YRD/adj_mx.pkl --adjtype doubletransition --snorm --tnorm
+python GWNet/train.py --data datasets/METR-LA --num_nodes 207 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/METR-LA/adj_mx.pkl --adjtype doubletransition --snorm --tnorm
+python GWNet/train.py --data datasets/PEMS-BAY --num_nodes 325 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS-BAY/adj_mx.pkl --adjtype doubletransition --snorm --tnorm
+python GWNet/train.py --data datasets/PEMS03 --num_nodes 358 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS03/adj_mx.pkl --adjtype doubletransition --snorm --tnorm
+python GWNet/train.py --data datasets/PEMS04 --num_nodes 307 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS04/adj_mx.pkl --adjtype doubletransition --snorm --tnorm
+python GWNet/train.py --data datasets/PEMS07 --num_nodes 883 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS07/adj_mx.pkl --adjtype doubletransition --snorm --tnorm
+python GWNet/train.py --data datasets/PEMS08 --num_nodes 170 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS08/adj_mx.pkl --adjtype doubletransition --snorm --tnorm
+python GWNet/train.py --data datasets/Weather --num_nodes 21 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm
 ```
 
 ### STGODE
