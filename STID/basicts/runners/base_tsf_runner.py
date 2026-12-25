@@ -431,6 +431,10 @@ class BaseTimeSeriesForecastingRunner(BaseRunner):
         # TODO: add more postprocessing steps as needed.
         return input_data
 
+    def test_postprocessing(self, input_data: Dict) -> Dict:
+        """Prepare model outputs for test metrics and saved results."""
+        return self.postprocessing(input_data)
+
     def train_iters(self, epoch: int, iter_index: int, data: Union[torch.Tensor, Tuple]) -> torch.Tensor:
         """Training iteration process.
 
@@ -530,7 +534,7 @@ class BaseTimeSeriesForecastingRunner(BaseRunner):
         for data in tqdm(self.test_data_loader):
             data = self.preprocessing(data)
             forward_return = self.forward(data, epoch=None, iter_num=None, train=False)
-            forward_return = self.postprocessing(forward_return)
+            forward_return = self.test_postprocessing(forward_return)
 
             if not self.if_evaluate_on_gpu:
                 forward_return['prediction'] = forward_return['prediction'].detach().cpu()

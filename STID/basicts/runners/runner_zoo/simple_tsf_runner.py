@@ -72,13 +72,24 @@ class SimpleTimeSeriesForecastingRunner(BaseTimeSeriesForecastingRunner):
         input_data['inputs'][..., 2] /= 7.0
         return input_data
 
-    def postprocessing(self, input_data: Dict) -> Dict:
-        if self.rescale:
-            input_data['prediction'] = self.scaler.inverse_transform(input_data['prediction'])
-            input_data['target'] = self.scaler.inverse_transform(input_data['target'])
-            input_data['inputs'] = input_data['inputs'].clone()
-            input_data['inputs'][..., 0] = self.scaler.inverse_transform(input_data['inputs'][..., 0])
+    def _inverse_value_scale(self, input_data: Dict) -> Dict:
+        input_data['prediction'] = self.scaler.inverse_transform(input_data['prediction'])
+        input_data['target'] = self.scaler.inverse_transform(input_data['target'])
+        # forward selects only target features for inputs, so every value here
+        # is a normalized measurement rather than a calendar feature.
+        input_data['inputs'] = self.scaler.inverse_transform(input_data['inputs'])
         return input_data
+
+    def postprocessing(self, input_data: Dict) -> Dict:
+        # Preserve the configured training loss and validation scale.
+        if self.rescale:
+            return self._inverse_value_scale(input_data)
+        return input_data
+
+    def test_postprocessing(self, input_data: Dict) -> Dict:
+        # Test metrics and exported predictions always use original units,
+        # independently of SCALER.PARAM.rescale used during training.
+        return self._inverse_value_scale(input_data)
 
     def select_input_features(self, data: torch.Tensor) -> torch.Tensor:
         """

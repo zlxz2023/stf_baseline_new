@@ -17,7 +17,7 @@ class _DisabledSummaryWriter:
     def __getattr__(self, name):
         return lambda *args, **kwargs: None
 
-# EasyTorch imports SummaryWriter at startup. DFDGCN does not use TensorBoard.
+# EasyTorch imports SummaryWriter at startup. STID does not use TensorBoard.
 tensorboard_module = ModuleType("torch.utils.tensorboard")
 tensorboard_module.SummaryWriter = _DisabledSummaryWriter
 sys.modules["torch.utils.tensorboard"] = tensorboard_module

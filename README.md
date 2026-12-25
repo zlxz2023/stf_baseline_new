@@ -1,5 +1,32 @@
 # 时空预测基线
 
+## 统一训练与 GPU 调度
+
+`train_all.py` 直接读取本文件各模型章节的训练命令，使用当前 Python 环境启动子进程，无需另装调度依赖。支持空格或逗号分隔多个模型、数据集和 GPU；模型与数据集按笛卡尔积生成任务，按模型优先的顺序入队。
+
+```bash
+# 查看模型和支持的数据集
+python train_all.py --list
+
+# 单卡依次运行：GWNet/PEMS04 → GWNet/PEMS08 → STID/PEMS04 → STID/PEMS08
+python train_all.py --models GWNet STID --datasets PEMS04 PEMS08 --gpus 0
+
+# 两张卡各运行一个实验，空闲卡自动领取队列中的下一个任务
+python train_all.py --models GWNet STID STAEformer --datasets PEMS04 PEMS08 KnowAir-YRD --gpus 0 1
+
+# 所有模型、所有 README 已提供命令的数据集
+python train_all.py --models all --datasets all --gpus 0,1
+
+# 只预览命令，不训练，不创建日志
+python train_all.py --models all --datasets PEMS08 --gpus 0 1 --dry-run
+```
+
+`--gpus` 使用物理 GPU 编号，覆盖继承的 `CUDA_VISIBLE_DEVICES`。每个实验独占所选的一张卡；双卡表示同时运行两个独立实验，不是将单个模型拆到两张卡上。调度器不会检测其他程序的 GPU 占用，请选择空闲卡。预览中的分卡仅为示意，实际运行由最先空闲的卡领取任务。
+
+未提供命令的组合默认跳过，添加 `--strict` 可在启动前报错。默认失败后继续运行其余任务；`--fail-fast` 会停止派发新任务，已运行的任务继续完成。Ctrl+C 会停止正在运行的任务及其子进程。调度器以全部成功返回 0、有失败或跳过待运行任务返回 1、中断返回 130。
+
+调度输出保存在 `runs/scheduler/<时间戳-编号>/`：每项任务一个控制台日志，`summary.json` 持续记录命令、GPU、状态和退出码。各模型原有日志和权重目录仍由模型入口维护。需要其他训练环境时使用 `--python /path/to/python`；窗口长度、batch size 等继续按下方命令和各模型配置生效。
+
 ## 从仓库根目录运行
 
 以下命令均在包含 `datasets/` 的仓库根目录执行。每个模型按一行命令启动对应数据集训练。统一数据目录中的 `meta.json` 给出了节点数和邻接矩阵情况。对于需要静态邻接矩阵的模型，只列出仓库中存在 `adj_mx.pkl` 的数据集。
@@ -191,6 +218,8 @@ python dfdgcn/DFDGCN/examples/run.py -c dfdgcn/DFDGCN/examples/DFDGCN/DFDGCN_PEM
 ```
 
 ### STID
+
+测试阶段始终将预测值与标签反标准化到原始尺度，再计算 MAE、RMSE、WMAPE 并保存 `test_results.npz`；训练损失和验证指标仍遵循配置中的 `RESCALE`。已有权重无需重训：先进入 `STID/` 目录，再运行 `python experiments/evaluate.py --config stid/<数据集>.py --checkpoint <权重绝对路径> --gpus 0` 重新评估。配置路径使用相对于 `STID/` 的路径，checkpoint 可以使用绝对路径。
 
 入口从 `STID/stid/` 读取对应数据集的 Python 配置，使用仓库根目录的 `datasets/` 数据。以下命令在仓库根目录执行，`--gpus 0` 指定 GPU 0。输入长度、预测长度和 batch size 在对应配置文件中设置。
 
