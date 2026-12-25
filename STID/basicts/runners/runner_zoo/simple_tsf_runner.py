@@ -19,7 +19,6 @@ class SimpleTimeSeriesForecastingRunner(BaseTimeSeriesForecastingRunner):
         self.forward_features = cfg['MODEL'].get('FORWARD_FEATURES', None)
         self.target_features = cfg['MODEL'].get('TARGET_FEATURES', None)
         self._data_loaders = None
-        self.rescale = cfg.get('SCALER', {}).get('PARAM', {}).get('rescale', False)
 
     def build_scaler(self, cfg: Dict):
         # The shared data loader fits its scaler from the CSV training split.
@@ -61,10 +60,8 @@ class SimpleTimeSeriesForecastingRunner(BaseTimeSeriesForecastingRunner):
             history, future = input_data
             input_data = {'inputs': history, 'target': future}
 
-        # The shared loader already normalizes the historical value channel.
-        # Normalize the raw target value with the same train-split statistics.
+        # The shared loader normalizes history values; target values stay raw.
         input_data['target'] = input_data['target'].clone()
-        input_data['target'][..., 0] = self.scaler.transform(input_data['target'][..., 0])
 
         # STID expects day of week in [0, 1), while the shared loader emits 0..6.
         input_data['inputs'] = input_data['inputs'].clone()
@@ -74,21 +71,18 @@ class SimpleTimeSeriesForecastingRunner(BaseTimeSeriesForecastingRunner):
 
     def _inverse_value_scale(self, input_data: Dict) -> Dict:
         input_data['prediction'] = self.scaler.inverse_transform(input_data['prediction'])
-        input_data['target'] = self.scaler.inverse_transform(input_data['target'])
         # forward selects only target features for inputs, so every value here
         # is a normalized measurement rather than a calendar feature.
         input_data['inputs'] = self.scaler.inverse_transform(input_data['inputs'])
         return input_data
 
     def postprocessing(self, input_data: Dict) -> Dict:
-        # Preserve the configured training loss and validation scale.
-        if self.rescale:
-            return self._inverse_value_scale(input_data)
-        return input_data
+        # Targets are raw: predictions must be restored before loss/metrics.
+        return self._inverse_value_scale(input_data)
 
     def test_postprocessing(self, input_data: Dict) -> Dict:
         # Test metrics and exported predictions always use original units,
-        # independently of SCALER.PARAM.rescale used during training.
+        # using the same scale conversion as training and validation.
         return self._inverse_value_scale(input_data)
 
     def select_input_features(self, data: torch.Tensor) -> torch.Tensor:
@@ -148,7 +142,7 @@ class SimpleTimeSeriesForecastingRunner(BaseTimeSeriesForecastingRunner):
 
         # Select input features
         history_data = self.select_input_features(history_data)
-        future_data_4_dec = self.select_input_features(future_data)
+        future_data_4_dec = self.select_input_features(future_data).clone()
         
         if not train:
             # For non-training phases, use only temporal features

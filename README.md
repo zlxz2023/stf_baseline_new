@@ -219,7 +219,7 @@ python dfdgcn/DFDGCN/examples/run.py -c dfdgcn/DFDGCN/examples/DFDGCN/DFDGCN_PEM
 
 ### STID
 
-测试阶段始终将预测值与标签反标准化到原始尺度，再计算 MAE、RMSE、WMAPE 并保存 `test_results.npz`；训练损失和验证指标仍遵循配置中的 `RESCALE`。已有权重无需重训：先进入 `STID/` 目录，再运行 `python experiments/evaluate.py --config stid/<数据集>.py --checkpoint <权重绝对路径> --gpus 0` 重新评估。配置路径使用相对于 `STID/` 的路径，checkpoint 可以使用绝对路径。
+STID 使用共享加载器时，y 始终保留原始尺度；训练、验证、测试统一只对模型预测值反标准化，再计算损失和指标。保存的预测值、标签和历史数值均为原始尺度；此路径不使用配置中的 `RESCALE` 开关决定评估尺度。已有权重无需重训：先进入 `STID/` 目录，再运行 `python experiments/evaluate.py --config stid/<数据集>.py --checkpoint <权重绝对路径> --gpus 0` 重新评估。配置路径使用相对于 `STID/` 的路径，checkpoint 可以使用绝对路径。
 
 入口从 `STID/stid/` 读取对应数据集的 Python 配置，使用仓库根目录的 `datasets/` 数据。以下命令在仓库根目录执行，`--gpus 0` 指定 GPU 0。输入长度、预测长度和 batch size 在对应配置文件中设置。
 

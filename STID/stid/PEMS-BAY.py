@@ -20,7 +20,7 @@ INPUT_LEN = 12  # Length of input sequence
 OUTPUT_LEN = 12  # Length of output sequence
 TRAIN_VAL_TEST_RATIO = [0.7, 0.1, 0.2]  # Train/Validation/Test split ratios
 NORM_EACH_CHANNEL = True  # Whether to normalize each channel of the data
-RESCALE = False  # Whether to rescale the data
+RESCALE = True  # Whether to rescale the data
 # Model architecture and parameters
 MODEL_ARCH = STID
 MODEL_PARAM = {
