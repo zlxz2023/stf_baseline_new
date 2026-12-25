@@ -4,6 +4,7 @@ import sys
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.insert(0, PROJECT_ROOT)
 from data.dataloader import get_dataloader
+from utils.sequence_lengths import get_sequence_lengths
 from utils.metric import metric
 import util
 from model import *
@@ -23,8 +24,8 @@ parser.add_argument('--addaptadj',action='store_true',help='whether add adaptive
 parser.add_argument('--randomadj',action='store_true',help='whether random initialize adaptive adj')
 parser.add_argument('--snorm', action='store_true', help='enable spatial normalization')
 parser.add_argument('--tnorm', action='store_true', help='enable temporal normalization')
-parser.add_argument('--input_length',type=int,default=12,help='input sequence length, same as GWNet/train.py')
-parser.add_argument('--seq_length',type=int,default=12,help='output sequence length')
+parser.add_argument('--input_length',type=int,default=None,help='input sequence length, same as GWNet/train.py')
+parser.add_argument('--seq_length',type=int,default=None,help='output sequence length')
 parser.add_argument('--val_ratio', type=float, default=0.1, help='validation split ratio, same as GWNet/train.py')
 parser.add_argument('--test_ratio', type=float, default=0.2, help='test split ratio, same as GWNet/train.py')
 parser.add_argument('--nhid',type=int,default=32,help='')
@@ -39,6 +40,11 @@ parser.add_argument('--plotheatmap',type=str,default='True',help='')
 
 
 args = parser.parse_args()
+default_input, default_output = get_sequence_lengths(args.data)
+if args.input_length is None:
+    args.input_length = default_input
+if args.seq_length is None:
+    args.seq_length = default_output
 if args.adjdata is None:
     args.adjdata = os.path.join(args.data, 'adj_mx.pkl')
 
@@ -64,7 +70,7 @@ def main():
 
     dataset = os.path.basename(os.path.normpath(args.data))
     null_val = 0.0 if dataset in ("METR-LA", "PEMS-BAY") else np.nan
-    model = gwnet(device, args.num_nodes, args.dropout, supports=supports, gcn_bool=args.gcn_bool, addaptadj=args.addaptadj, aptinit=adjinit, in_dim=args.in_dim, out_dim=args.seq_length, residual_channels=args.nhid, dilation_channels=args.nhid, skip_channels=args.nhid * 8, end_channels=args.nhid * 16, snorm_bool=args.snorm, tnorm_bool=args.tnorm)
+    model = gwnet(device, args.num_nodes, args.dropout, supports=supports, gcn_bool=args.gcn_bool, addaptadj=args.addaptadj, aptinit=adjinit, in_dim=args.in_dim, out_dim=args.seq_length, residual_channels=args.nhid, dilation_channels=args.nhid, skip_channels=args.nhid * 8, end_channels=args.nhid * 16, snorm_bool=args.snorm, tnorm_bool=args.tnorm, input_len=args.input_length)
     model.to(device)
     model.load_state_dict(torch.load(args.checkpoint))
     model.eval()

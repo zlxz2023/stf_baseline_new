@@ -51,3 +51,16 @@ Our work is developed based on BasicTS, if you are interested in more work on ti
 [![Github](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/GestaltCogTeam/BasicTS)
 
 If you have questions please email liyujie23s@ict.ac.cn or liyujie231@mails.ucas.ac.cn
+
+### Long input adaptation
+
+The model uses `seq_len` (set from `CFG.DATASET_INPUT_LEN`) to size a learned
+temporal aggregation convolution after the forecast head. All historical
+positions in `skip` are retained. The convolution width is
+`max(seq_len, receptive_field) - receptive_field + 1`.
+
+The original padding is unchanged: only histories shorter than the receptive
+field are left-padded inside the model; no extra position is added by the
+runner. With the default architecture, 12-step inputs add no aggregation
+parameters, while 96-step inputs use a kernel width of 84. Long-input
+checkpoints must be retrained to include the new aggregation parameters.

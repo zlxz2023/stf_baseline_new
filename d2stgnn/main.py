@@ -20,6 +20,31 @@ from models import trainer
 from models.model import D2STGNN
 
 
+def normalize_config(config):
+    """Adapt dataset YAMLs while keeping history and forecast lengths independent."""
+    if 'data' not in config:
+        config['model_args']['output_seq_len'] = config['optim_args']['output_seq_len']
+        return config
+    data = config['data']
+    model_args = dict(config['model_args'])
+    model_args.update(seq_length=data['input_len'], output_seq_len=data['output_len'],
+                      batch_size=data['batch_size'], num_feat=1)
+    if data['output_len'] % model_args['gap']:
+        raise ValueError('D2STGNN output_len must be divisible by gap')
+    optim_args = dict(config['optim_args'], output_seq_len=data['output_len'])
+    mode = config.get('mode', 'train')
+    return {
+        'start_up': {'model_name': config['model'],
+                     'mode': 'scratch' if mode == 'train' else mode,
+                     'device': 'cuda:0', 'resume_epoch': config.get('resume_epoch', 0)},
+        'data_args': {'data_dir': data['dataset_dir'],
+                      'train_val_test_ratio': data['train_val_test_ratio'],
+                      'adj_type': 'doubletransition'},
+        'model_args': model_args,
+        'optim_args': optim_args,
+    }
+
+
 def load_data(config):
     data_args = config['data_args']
     model_args = config['model_args']
@@ -51,7 +76,7 @@ def main():
     parser.add_argument('--checkpoint', type=Path, help='Specific weights for test or resume mode.')
     args = parser.parse_args()
     with (D2STGNN_DIR / 'configs' / f'{args.dataset}.yaml').open(encoding='utf-8') as f:
-        config = yaml.safe_load(f)
+        config = normalize_config(yaml.safe_load(f))
 
     dataset_name = Path(config['data_args']['data_dir']).name
     model_name = config['start_up']['model_name']

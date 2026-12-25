@@ -2,8 +2,8 @@ import torch.optim as optim
 from model import *
 import util
 class trainer():
-    def __init__(self, scaler, in_dim, seq_length, num_nodes, nhid , dropout, lrate, wdecay, device, supports, gcn_bool, addaptadj, aptinit, snorm_bool=False, tnorm_bool=False):
-        self.model = gwnet(device, num_nodes, dropout, supports=supports, gcn_bool=gcn_bool, addaptadj=addaptadj, aptinit=aptinit, in_dim=in_dim, out_dim=seq_length, residual_channels=nhid, dilation_channels=nhid, skip_channels=nhid * 8, end_channels=nhid * 16, snorm_bool=snorm_bool, tnorm_bool=tnorm_bool)
+    def __init__(self, scaler, in_dim, seq_length, num_nodes, nhid , dropout, lrate, wdecay, device, supports, gcn_bool, addaptadj, aptinit, snorm_bool=False, tnorm_bool=False, input_len=12):
+        self.model = gwnet(device, num_nodes, dropout, supports=supports, gcn_bool=gcn_bool, addaptadj=addaptadj, aptinit=aptinit, in_dim=in_dim, out_dim=seq_length, residual_channels=nhid, dilation_channels=nhid, skip_channels=nhid * 8, end_channels=nhid * 16, snorm_bool=snorm_bool, tnorm_bool=tnorm_bool, input_len=input_len)
         self.model.to(device)
         self.optimizer = optim.Adam(self.model.parameters(), lr=lrate, weight_decay=wdecay)
         self.loss = util.masked_mae
@@ -13,7 +13,6 @@ class trainer():
     def train(self, input, real_val):
         self.model.train()
         self.optimizer.zero_grad()
-        input = nn.functional.pad(input,(1,0,0,0))
         output = self.model(input)
         output = output.transpose(1,3)
         #output = [batch_size,12,num_nodes,1]
@@ -31,7 +30,6 @@ class trainer():
 
     def eval(self, input, real_val):
         self.model.eval()
-        input = nn.functional.pad(input,(1,0,0,0))
         output = self.model(input)
         output = output.transpose(1,3)
         #output = [batch_size,12,num_nodes,1]

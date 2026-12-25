@@ -24,7 +24,7 @@ def parse_args(argv=None):
     parser.add_argument('--log', action='store_true', help='legacy flag, file logging is always enabled')
     args = parser.parse_args(argv)
 
-    configs = {p.stem.lower(): p for p in (PROJECT_ROOT / 'configs' / 'STGODE').glob('*.yaml')}
+    configs = {p.stem.lower(): p for p in Path(__file__).resolve().with_name('configs').glob('*.yaml')}
     name = args.filename.lower()
     path = configs.get('pems-bay' if name == 'pemsbay' else name)
     if path is None:

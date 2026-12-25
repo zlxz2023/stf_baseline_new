@@ -47,7 +47,7 @@ class D2STGNN(nn.Module):
         self._node_dim      = model_args['node_hidden']
         self._forecast_dim  = 256
         self._output_hidden = 512
-        self._output_dim    = model_args['seq_length']
+        self._output_dim    = model_args.get('output_seq_len', model_args['seq_length'])
 
         self._num_nodes     = model_args['num_nodes']
         self._k_s           = model_args['k_s']

@@ -207,6 +207,15 @@ class DFDGCN(nn.Module):
                                     bias=True)
 
         self.receptive_field = receptive_field
+        if seq_len < 1:
+            raise ValueError('seq_len must be positive')
+        # DFDGCN pads only histories shorter than the receptive field.
+        self.padded_input_len = max(seq_len, receptive_field)
+        temporal_width = self.padded_input_len - receptive_field + 1
+        self.temporal_conv = (
+            nn.Conv2d(out_dim, out_dim, kernel_size=(1, temporal_width))
+            if temporal_width > 1 else None
+        )
 
     def reset_parameter(self):
         nn.init.xavier_uniform_(self.T_i_D_emb)
@@ -335,4 +344,6 @@ class DFDGCN(nn.Module):
         x = F.relu(skip)
         x = F.relu(self.end_conv_1(x))
         x = self.end_conv_2(x)
+        if self.temporal_conv is not None:
+            x = self.temporal_conv(x)
         return x

@@ -8,6 +8,7 @@ import sys
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.insert(0, PROJECT_ROOT)
 from data.dataloader import get_dataloader
+from utils.sequence_lengths import get_sequence_lengths
 from utils.metric import metric
 import util
 from engine import trainer
@@ -23,8 +24,8 @@ parser.add_argument('--addaptadj',action='store_true',help='whether add adaptive
 parser.add_argument('--randomadj',action='store_true',help='whether random initialize adaptive adj')
 parser.add_argument('--snorm', action='store_true', help='enable spatial normalization')
 parser.add_argument('--tnorm', action='store_true', help='enable temporal normalization')
-parser.add_argument('--input_length',type=int,default=12,help='input sequence length')
-parser.add_argument('--seq_length',type=int,default=12,help='output sequence length')
+parser.add_argument('--input_length',type=int,default=None,help='input sequence length')
+parser.add_argument('--seq_length',type=int,default=None,help='output sequence length')
 parser.add_argument('--val_ratio', default=0.1, type=float)
 parser.add_argument('--test_ratio', default=0.2, type=float)
 parser.add_argument('--nhid',type=int,default=32,help='')
@@ -41,6 +42,11 @@ parser.add_argument('--save', type=str, help=argparse.SUPPRESS)
 parser.add_argument('--expid', type=int, help=argparse.SUPPRESS)
 
 args = parser.parse_args()
+default_input, default_output = get_sequence_lengths(args.data)
+if args.input_length is None:
+    args.input_length = default_input
+if args.seq_length is None:
+    args.seq_length = default_output
 
 
 def main():
@@ -85,7 +91,7 @@ def main():
     null_val = 0.0 if dataset in ("METR-LA", "PEMS-BAY") else np.nan
     engine = trainer(scaler, args.in_dim, args.seq_length, args.num_nodes, args.nhid, args.dropout,
                          args.learning_rate, args.weight_decay, device, supports, args.gcn_bool, args.addaptadj,
-                         adjinit, snorm_bool=args.snorm, tnorm_bool=args.tnorm)
+                         adjinit, snorm_bool=args.snorm, tnorm_bool=args.tnorm, input_len=args.input_length)
 
 
     logger.info("start training...")

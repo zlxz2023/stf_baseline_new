@@ -4,24 +4,41 @@
 
 以下命令均在包含 `datasets/` 的仓库根目录执行。每个模型按一行命令启动对应数据集训练。统一数据目录中的 `meta.json` 给出了节点数和邻接矩阵情况。对于需要静态邻接矩阵的模型，只列出仓库中存在 `adj_mx.pkl` 的数据集。
 
-| 数据集 | AGCRN | GWNet | HimNet | STAEformer | ST-Norm | STGODE | D2STGNN | DFDGCN |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| BeijingAirQuality | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — |
-| ETTh1 | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — |
-| ETTh2 | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — |
-| Electricity | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — |
-| ExchangeRate | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — |
-| KnowAir-BTHSA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| KnowAir-YRD | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| METR-LA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| PEMS-BAY | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| PEMS03 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| PEMS04 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| PEMS07 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| PEMS08 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Weather | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — |
+实验窗口统一为：交通数据集（METR-LA、PEMS-BAY、PEMS03/04/07/08）使用 **12→12**；KnowAir-BTHSA 和 KnowAir-YRD 使用 **96→12**；其余数据集（包括 BeijingAirQuality）使用 **96→336**。箭头前后分别表示输入长度与预测长度。
 
-`—` 表示该模型依赖静态邻接矩阵，而该数据集没有 `adj_mx.pkl`。其他组合都提供对应训练命令。
+| 数据集 | AGCRN | GWNet | HimNet | STAEformer | ST-Norm | STGODE | D2STGNN | DFDGCN | STID |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| BeijingAirQuality | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | ✓ |
+| ETTh1 | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | ✓ |
+| ETTh2 | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | ✓ |
+| Electricity | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | ✓ |
+| ExchangeRate | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | ✓ |
+| KnowAir-BTHSA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| KnowAir-YRD | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| METR-LA | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| PEMS-BAY | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| PEMS03 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| PEMS04 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| PEMS07 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| PEMS08 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Weather | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | ✓ |
+
+`—` 表示当前未提供对应配置或缺少模型所需的静态邻接矩阵。其他组合都提供对应训练命令。
+
+### 配置位置
+
+各模型使用自身目录中的配置，根目录不再维护重复的 `configs/` 目录。
+
+| 模型 | 实际配置来源 |
+|---|---|
+| AGCRN | `agcrn/model/*.conf`，窗口默认值见 `utils/sequence_lengths.py`，命令行参数可覆盖 |
+| GWNet / ST-Norm | 命令行参数，窗口默认值见 `utils/sequence_lengths.py` |
+| HimNet | `HimNet/model/HimNet.yaml` |
+| STAEformer | `STAEformer/model/STAEformer.yaml` |
+| STGODE | `STGODE/configs/*.yaml` |
+| D2STGNN | `d2stgnn/configs/*.yaml` |
+| DFDGCN | `dfdgcn/DFDGCN/examples/DFDGCN/DFDGCN_*.py` |
+| STID | `STID/stid/<数据集>.py` |
 
 ### AGCRN
 - 目前验证与原实现效果一致
@@ -29,20 +46,20 @@
 从根目录运行，入口会在 Python 进程内切换到 `agcrn/model/`。`--num_nodes` 与数据列数一致。
 
 ```shell
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset BeijingAirQuality --num_nodes 7 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset ETTh1 --num_nodes 7 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset ETTh2 --num_nodes 7 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset Electricity --num_nodes 321 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset ExchangeRate --num_nodes 8 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset KnowAir-BTHSA --num_nodes 228 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset KnowAir-YRD --num_nodes 127 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset METR-LA --num_nodes 207 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --loss_func mask_mae
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS-BAY --num_nodes 325 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --loss_func mask_mae
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS03 --num_nodes 358 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS04 --num_nodes 307 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS07 --num_nodes 883 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS08 --num_nodes 170 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
-python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset Weather --num_nodes 21 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset BeijingAirQuality --num_nodes 7 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --lag 96 --horizon 336
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset ETTh1 --num_nodes 7 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --lag 96 --horizon 336
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset ETTh2 --num_nodes 7 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --lag 96 --horizon 336
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset Electricity --num_nodes 321 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --lag 96 --horizon 336
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset ExchangeRate --num_nodes 8 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --lag 96 --horizon 336
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset KnowAir-BTHSA --num_nodes 228 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --lag 96 --horizon 12
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset KnowAir-YRD --num_nodes 127 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --lag 96 --horizon 12
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset METR-LA --num_nodes 207 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --loss_func mask_mae --lag 12 --horizon 12
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS-BAY --num_nodes 325 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --loss_func mask_mae --lag 12 --horizon 12
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS03 --num_nodes 358 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --lag 12 --horizon 12
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS04 --num_nodes 307 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --lag 12 --horizon 12
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS07 --num_nodes 883 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --lag 12 --horizon 12
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset PEMS08 --num_nodes 170 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --lag 12 --horizon 12
+python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', run_name='__main__')" --mode train --debug False --dataset Weather --num_nodes 21 --val_ratio 0.1 --test_ratio 0.2 --batch_size 32 --seed 2026 --lag 96 --horizon 336
 ```
 
 ### GWNet
@@ -51,20 +68,20 @@ python -c "import os, runpy; os.chdir('agcrn/model'); runpy.run_path('Run.py', r
 无邻接矩阵的数据集使用自适应图。下面命令默认使用 `cuda:0`，CPU 可追加 `--device cpu`。
 
 ```shell
-python GWNet/train.py --data datasets/BeijingAirQuality --num_nodes 7 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity
-python GWNet/train.py --data datasets/ETTh1 --num_nodes 7 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity
-python GWNet/train.py --data datasets/ETTh2 --num_nodes 7 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity
-python GWNet/train.py --data datasets/Electricity --num_nodes 321 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity
-python GWNet/train.py --data datasets/ExchangeRate --num_nodes 8 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity
-python GWNet/train.py --data datasets/KnowAir-BTHSA --num_nodes 228 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/KnowAir-BTHSA/adj_mx.pkl --adjtype doubletransition
-python GWNet/train.py --data datasets/KnowAir-YRD --num_nodes 127 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/KnowAir-YRD/adj_mx.pkl --adjtype doubletransition
-python GWNet/train.py --data datasets/METR-LA --num_nodes 207 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/METR-LA/adj_mx.pkl --adjtype doubletransition
-python GWNet/train.py --data datasets/PEMS-BAY --num_nodes 325 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS-BAY/adj_mx.pkl --adjtype doubletransition
-python GWNet/train.py --data datasets/PEMS03 --num_nodes 358 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS03/adj_mx.pkl --adjtype doubletransition
-python GWNet/train.py --data datasets/PEMS04 --num_nodes 307 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS04/adj_mx.pkl --adjtype doubletransition
-python GWNet/train.py --data datasets/PEMS07 --num_nodes 883 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS07/adj_mx.pkl --adjtype doubletransition
-python GWNet/train.py --data datasets/PEMS08 --num_nodes 170 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS08/adj_mx.pkl --adjtype doubletransition
-python GWNet/train.py --data datasets/Weather --num_nodes 21 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity
+python GWNet/train.py --data datasets/BeijingAirQuality --num_nodes 7 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --input_length 96 --seq_length 336
+python GWNet/train.py --data datasets/ETTh1 --num_nodes 7 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --input_length 96 --seq_length 336
+python GWNet/train.py --data datasets/ETTh2 --num_nodes 7 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --input_length 96 --seq_length 336
+python GWNet/train.py --data datasets/Electricity --num_nodes 321 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --input_length 96 --seq_length 336
+python GWNet/train.py --data datasets/ExchangeRate --num_nodes 8 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --input_length 96 --seq_length 336
+python GWNet/train.py --data datasets/KnowAir-BTHSA --num_nodes 228 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/KnowAir-BTHSA/adj_mx.pkl --adjtype doubletransition --input_length 96 --seq_length 12
+python GWNet/train.py --data datasets/KnowAir-YRD --num_nodes 127 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/KnowAir-YRD/adj_mx.pkl --adjtype doubletransition --input_length 96 --seq_length 12
+python GWNet/train.py --data datasets/METR-LA --num_nodes 207 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/METR-LA/adj_mx.pkl --adjtype doubletransition --input_length 12 --seq_length 12
+python GWNet/train.py --data datasets/PEMS-BAY --num_nodes 325 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS-BAY/adj_mx.pkl --adjtype doubletransition --input_length 12 --seq_length 12
+python GWNet/train.py --data datasets/PEMS03 --num_nodes 358 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS03/adj_mx.pkl --adjtype doubletransition --input_length 12 --seq_length 12
+python GWNet/train.py --data datasets/PEMS04 --num_nodes 307 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS04/adj_mx.pkl --adjtype doubletransition --input_length 12 --seq_length 12
+python GWNet/train.py --data datasets/PEMS07 --num_nodes 883 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS07/adj_mx.pkl --adjtype doubletransition --input_length 12 --seq_length 12
+python GWNet/train.py --data datasets/PEMS08 --num_nodes 170 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS08/adj_mx.pkl --adjtype doubletransition --input_length 12 --seq_length 12
+python GWNet/train.py --data datasets/Weather --num_nodes 21 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --input_length 96 --seq_length 336
 ```
 
 ### HimNet
@@ -115,25 +132,25 @@ python STAEformer/model/train.py -d Weather -g 0
 - 目前验证与原实现效果一致
 
 ```shell
-python GWNet/train.py --data datasets/BeijingAirQuality --num_nodes 7 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm
-python GWNet/train.py --data datasets/ETTh1 --num_nodes 7 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm
-python GWNet/train.py --data datasets/ETTh2 --num_nodes 7 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm
-python GWNet/train.py --data datasets/Electricity --num_nodes 321 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm
-python GWNet/train.py --data datasets/ExchangeRate --num_nodes 8 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm
-python GWNet/train.py --data datasets/KnowAir-BTHSA --num_nodes 228 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/KnowAir-BTHSA/adj_mx.pkl --adjtype doubletransition --snorm --tnorm
-python GWNet/train.py --data datasets/KnowAir-YRD --num_nodes 127 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/KnowAir-YRD/adj_mx.pkl --adjtype doubletransition --snorm --tnorm
-python GWNet/train.py --data datasets/METR-LA --num_nodes 207 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/METR-LA/adj_mx.pkl --adjtype doubletransition --snorm --tnorm
-python GWNet/train.py --data datasets/PEMS-BAY --num_nodes 325 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS-BAY/adj_mx.pkl --adjtype doubletransition --snorm --tnorm
-python GWNet/train.py --data datasets/PEMS03 --num_nodes 358 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS03/adj_mx.pkl --adjtype doubletransition --snorm --tnorm
-python GWNet/train.py --data datasets/PEMS04 --num_nodes 307 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS04/adj_mx.pkl --adjtype doubletransition --snorm --tnorm
-python GWNet/train.py --data datasets/PEMS07 --num_nodes 883 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS07/adj_mx.pkl --adjtype doubletransition --snorm --tnorm
-python GWNet/train.py --data datasets/PEMS08 --num_nodes 170 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS08/adj_mx.pkl --adjtype doubletransition --snorm --tnorm
-python GWNet/train.py --data datasets/Weather --num_nodes 21 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm
+python GWNet/train.py --data datasets/BeijingAirQuality --num_nodes 7 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm --input_length 96 --seq_length 336
+python GWNet/train.py --data datasets/ETTh1 --num_nodes 7 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm --input_length 96 --seq_length 336
+python GWNet/train.py --data datasets/ETTh2 --num_nodes 7 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm --input_length 96 --seq_length 336
+python GWNet/train.py --data datasets/Electricity --num_nodes 321 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm --input_length 96 --seq_length 336
+python GWNet/train.py --data datasets/ExchangeRate --num_nodes 8 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm --input_length 96 --seq_length 336
+python GWNet/train.py --data datasets/KnowAir-BTHSA --num_nodes 228 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/KnowAir-BTHSA/adj_mx.pkl --adjtype doubletransition --snorm --tnorm --input_length 96 --seq_length 12
+python GWNet/train.py --data datasets/KnowAir-YRD --num_nodes 127 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/KnowAir-YRD/adj_mx.pkl --adjtype doubletransition --snorm --tnorm --input_length 96 --seq_length 12
+python GWNet/train.py --data datasets/METR-LA --num_nodes 207 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/METR-LA/adj_mx.pkl --adjtype doubletransition --snorm --tnorm --input_length 12 --seq_length 12
+python GWNet/train.py --data datasets/PEMS-BAY --num_nodes 325 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS-BAY/adj_mx.pkl --adjtype doubletransition --snorm --tnorm --input_length 12 --seq_length 12
+python GWNet/train.py --data datasets/PEMS03 --num_nodes 358 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS03/adj_mx.pkl --adjtype doubletransition --snorm --tnorm --input_length 12 --seq_length 12
+python GWNet/train.py --data datasets/PEMS04 --num_nodes 307 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS04/adj_mx.pkl --adjtype doubletransition --snorm --tnorm --input_length 12 --seq_length 12
+python GWNet/train.py --data datasets/PEMS07 --num_nodes 883 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS07/adj_mx.pkl --adjtype doubletransition --snorm --tnorm --input_length 12 --seq_length 12
+python GWNet/train.py --data datasets/PEMS08 --num_nodes 170 --batch_size 32 --gcn_bool --addaptadj --randomadj --adjdata datasets/PEMS08/adj_mx.pkl --adjtype doubletransition --snorm --tnorm --input_length 12 --seq_length 12
+python GWNet/train.py --data datasets/Weather --num_nodes 21 --batch_size 32 --gcn_bool --addaptadj --randomadj --aptonly --adjtype identity --snorm --tnorm --input_length 96 --seq_length 336
 ```
 
 ### STGODE
 
-STGODE 使用数据集目录中的静态邻接矩阵。
+STGODE 从 `STGODE/configs/<数据集>.yaml` 读取配置，使用数据集目录中的静态邻接矩阵。
 
 ```shell
 python STGODE/run_stode.py --dataset KnowAir-BTHSA
@@ -172,3 +189,26 @@ python dfdgcn/DFDGCN/examples/run.py -c dfdgcn/DFDGCN/examples/DFDGCN/DFDGCN_PEM
 python dfdgcn/DFDGCN/examples/run.py -c dfdgcn/DFDGCN/examples/DFDGCN/DFDGCN_PEMS07.py --gpus 0
 python dfdgcn/DFDGCN/examples/run.py -c dfdgcn/DFDGCN/examples/DFDGCN/DFDGCN_PEMS08.py --gpus 0
 ```
+
+### STID
+
+入口从 `STID/stid/` 读取对应数据集的 Python 配置，使用仓库根目录的 `datasets/` 数据。以下命令在仓库根目录执行，`--gpus 0` 指定 GPU 0。输入长度、预测长度和 batch size 在对应配置文件中设置。
+
+```shell
+python STID/experiments/train.py --cfg STID/stid/BeijingAirQuality.py --gpus 0
+python STID/experiments/train.py --cfg STID/stid/KnowAir-BTHSA.py --gpus 0
+python STID/experiments/train.py --cfg STID/stid/KnowAir-YRD.py --gpus 0
+python STID/experiments/train.py --cfg STID/stid/ETTh1.py --gpus 0
+python STID/experiments/train.py --cfg STID/stid/ETTh2.py --gpus 0
+python STID/experiments/train.py --cfg STID/stid/Electricity.py --gpus 0
+python STID/experiments/train.py --cfg STID/stid/ExchangeRate.py --gpus 0
+python STID/experiments/train.py --cfg STID/stid/METR-LA.py --gpus 0
+python STID/experiments/train.py --cfg STID/stid/PEMS-BAY.py --gpus 0
+python STID/experiments/train.py --cfg STID/stid/PEMS03.py --gpus 0
+python STID/experiments/train.py --cfg STID/stid/PEMS04.py --gpus 0
+python STID/experiments/train.py --cfg STID/stid/PEMS07.py --gpus 0
+python STID/experiments/train.py --cfg STID/stid/PEMS08.py --gpus 0
+python STID/experiments/train.py --cfg STID/stid/Weather.py --gpus 0
+```
+
+STID 的输入/预测长度遵循上方统一协议，batch size 等训练参数在对应配置文件中设置。三个空气质量数据集按小时采样，每天 24 个时间槽；数据划分沿用各自 `meta.json`。

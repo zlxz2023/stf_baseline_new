@@ -17,6 +17,7 @@ from model.AGCRN import AGCRN as Network
 from model.BasicTrainer import Trainer
 from lib.TrainInits import init_seed
 from data.dataloader import get_dataloader
+from utils.sequence_lengths import get_sequence_lengths
 from lib.TrainInits import print_model_parameters
 
 
@@ -54,8 +55,8 @@ args.add_argument('--cuda', default=True, type=bool)
 #data
 args.add_argument('--val_ratio', default=config['data']['val_ratio'], type=float)
 args.add_argument('--test_ratio', default=config['data']['test_ratio'], type=float)
-args.add_argument('--lag', default=config['data']['lag'], type=int)
-args.add_argument('--horizon', default=config['data']['horizon'], type=int)
+args.add_argument('--lag', default=None, type=int)
+args.add_argument('--horizon', default=None, type=int)
 args.add_argument('--num_nodes', default=config['data']['num_nodes'], type=int)
 args.add_argument('--tod', default=config['data']['tod'], type=eval)
 args.add_argument('--normalizer', default=config['data']['normalizer'], type=str)
@@ -92,6 +93,11 @@ args.add_argument('--log_dir', default='./', type=str)
 args.add_argument('--log_step', default=config['log']['log_step'], type=int)
 args.add_argument('--plot', default=config['log']['plot'], type=eval)
 args = args.parse_args()
+default_input, default_output = get_sequence_lengths(args.dataset)
+if args.lag is None:
+    args.lag = default_input
+if args.horizon is None:
+    args.horizon = default_output
 init_seed(args.seed)
 if torch.cuda.is_available():
     torch.cuda.set_device(int(args.device[5]))

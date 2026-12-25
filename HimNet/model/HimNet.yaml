@@ -210,8 +210,8 @@ PEMS08:
 
 BEIJINGAIRQUALITY:
   num_nodes: 7
-  in_steps: 12
-  out_steps: 12
+  in_steps: 96
+  out_steps: 336
 
   time_of_day: True
   day_of_week: True
@@ -233,7 +233,7 @@ BEIJINGAIRQUALITY:
     output_dim: 1
     tod_embedding_dim: 10
     dow_embedding_dim: 2
-    out_steps: 12
+    out_steps: 336
     hidden_dim: 96
     num_layers: 1
     cheb_k: 2
@@ -245,8 +245,8 @@ BEIJINGAIRQUALITY:
 
 ELECTRICITY:
   num_nodes: 321
-  in_steps: 12
-  out_steps: 12
+  in_steps: 96
+  out_steps: 336
 
   time_of_day: True
   day_of_week: True
@@ -268,7 +268,7 @@ ELECTRICITY:
     output_dim: 1
     tod_embedding_dim: 10
     dow_embedding_dim: 2
-    out_steps: 12
+    out_steps: 336
     hidden_dim: 96
     num_layers: 1
     cheb_k: 2
@@ -280,8 +280,8 @@ ELECTRICITY:
 
 ETTH1:
   num_nodes: 7
-  in_steps: 12
-  out_steps: 12
+  in_steps: 96
+  out_steps: 336
 
   time_of_day: True
   day_of_week: True
@@ -303,7 +303,7 @@ ETTH1:
     output_dim: 1
     tod_embedding_dim: 10
     dow_embedding_dim: 2
-    out_steps: 12
+    out_steps: 336
     hidden_dim: 96
     num_layers: 1
     cheb_k: 2
@@ -315,8 +315,8 @@ ETTH1:
 
 ETTH2:
   num_nodes: 7
-  in_steps: 12
-  out_steps: 12
+  in_steps: 96
+  out_steps: 336
 
   time_of_day: True
   day_of_week: True
@@ -338,7 +338,7 @@ ETTH2:
     output_dim: 1
     tod_embedding_dim: 10
     dow_embedding_dim: 2
-    out_steps: 12
+    out_steps: 336
     hidden_dim: 96
     num_layers: 1
     cheb_k: 2
@@ -350,8 +350,8 @@ ETTH2:
 
 EXCHANGERATE:
   num_nodes: 8
-  in_steps: 12
-  out_steps: 12
+  in_steps: 96
+  out_steps: 336
 
   time_of_day: True
   day_of_week: True
@@ -373,7 +373,7 @@ EXCHANGERATE:
     output_dim: 1
     tod_embedding_dim: 10
     dow_embedding_dim: 2
-    out_steps: 12
+    out_steps: 336
     hidden_dim: 96
     num_layers: 1
     cheb_k: 2
@@ -385,7 +385,7 @@ EXCHANGERATE:
 
 KNOWAIRBTHSA:
   num_nodes: 228
-  in_steps: 12
+  in_steps: 96
   out_steps: 12
 
   time_of_day: True
@@ -420,7 +420,7 @@ KNOWAIRBTHSA:
 
 KNOWAIRYRD:
   num_nodes: 127
-  in_steps: 12
+  in_steps: 96
   out_steps: 12
 
   time_of_day: True
@@ -455,8 +455,8 @@ KNOWAIRYRD:
 
 WEATHER:
   num_nodes: 21
-  in_steps: 12
-  out_steps: 12
+  in_steps: 96
+  out_steps: 336
 
   time_of_day: True
   day_of_week: True
@@ -478,7 +478,7 @@ WEATHER:
     output_dim: 1
     tod_embedding_dim: 10
     dow_embedding_dim: 2
-    out_steps: 12
+    out_steps: 336
     hidden_dim: 96
     num_layers: 1
     cheb_k: 2

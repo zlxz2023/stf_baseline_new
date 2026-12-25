@@ -91,7 +91,7 @@ class gcn(nn.Module):
 
 
 class gwnet(nn.Module):
-    def __init__(self, device, num_nodes, dropout=0.3, supports=None, gcn_bool=True, addaptadj=True, aptinit=None, in_dim=2,out_dim=12,residual_channels=32,dilation_channels=32,skip_channels=256,end_channels=512,kernel_size=2,blocks=4,layers=2,snorm_bool=False,tnorm_bool=False):
+    def __init__(self, device, num_nodes, dropout=0.3, supports=None, gcn_bool=True, addaptadj=True, aptinit=None, in_dim=2,out_dim=12,residual_channels=32,dilation_channels=32,skip_channels=256,end_channels=512,kernel_size=2,blocks=4,layers=2,snorm_bool=False,tnorm_bool=False,input_len=12):
         super(gwnet, self).__init__()
         self.dropout = dropout
         self.blocks = blocks
@@ -188,6 +188,16 @@ class gwnet(nn.Module):
                                     bias=True)
 
         self.receptive_field = receptive_field
+        if input_len < 1:
+            raise ValueError('input_len must be positive')
+        self.input_len = input_len
+        # Pad only histories shorter than the receptive field inside forward.
+        self.padded_input_len = max(input_len, receptive_field)
+        temporal_width = self.padded_input_len - receptive_field + 1
+        self.temporal_conv = (
+            nn.Conv2d(out_dim, out_dim, kernel_size=(1, temporal_width))
+            if temporal_width > 1 else None
+        )
 
 
 
@@ -262,6 +272,8 @@ class gwnet(nn.Module):
         x = F.relu(skip)
         x = F.relu(self.end_conv_1(x))
         x = self.end_conv_2(x)
+        if self.temporal_conv is not None:
+            x = self.temporal_conv(x)
         return x
 
 

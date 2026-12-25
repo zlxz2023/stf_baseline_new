@@ -8,19 +8,17 @@ from basicts.metrics import masked_mae, masked_mse
 from basicts.data import TimeSeriesForecastingDataset
 from basicts.runners import SimpleTimeSeriesForecastingRunner
 from basicts.scaler import ZScoreScaler
-from basicts.utils import get_regular_settings
 
 from .arch import STID
 
 ############################## Hot Parameters ##############################
 # Dataset & Metrics configuration
 DATA_NAME = 'Electricity'  # Dataset name
-regular_settings = get_regular_settings(DATA_NAME)
-INPUT_LEN = regular_settings['INPUT_LEN']  # Length of input sequence
-OUTPUT_LEN = regular_settings['OUTPUT_LEN']  # Length of output sequence
-TRAIN_VAL_TEST_RATIO = regular_settings['TRAIN_VAL_TEST_RATIO']  # Train/Validation/Test split ratios
-NORM_EACH_CHANNEL = regular_settings['NORM_EACH_CHANNEL'] # Whether to normalize each channel of the data
-RESCALE = regular_settings['RESCALE'] # Whether to rescale the data
+INPUT_LEN = 96  # Length of input sequence
+OUTPUT_LEN = 336  # Length of output sequence
+TRAIN_VAL_TEST_RATIO = [0.7, 0.1, 0.2]
+NORM_EACH_CHANNEL = True
+RESCALE = False
 # Model architecture and parameters
 MODEL_ARCH = STID
 MODEL_PARAM = {

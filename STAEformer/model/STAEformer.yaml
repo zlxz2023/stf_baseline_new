@@ -228,8 +228,8 @@ PEMS03:
 
 BEIJINGAIRQUALITY:
   num_nodes: 7
-  in_steps: 12
-  out_steps: 12
+  in_steps: 96
+  out_steps: 336
 
   train_size: 0.6
   val_size: 0.2
@@ -249,8 +249,8 @@ BEIJINGAIRQUALITY:
 
   model_args:
     num_nodes: 7
-    in_steps: 12
-    out_steps: 12
+    in_steps: 96
+    out_steps: 336
     steps_per_day: 24
     input_dim: 3
     output_dim: 1
@@ -267,8 +267,8 @@ BEIJINGAIRQUALITY:
 
 ELECTRICITY:
   num_nodes: 321
-  in_steps: 12
-  out_steps: 12
+  in_steps: 96
+  out_steps: 336
 
   train_size: 0.7
   val_size: 0.1
@@ -288,8 +288,8 @@ ELECTRICITY:
 
   model_args:
     num_nodes: 321
-    in_steps: 12
-    out_steps: 12
+    in_steps: 96
+    out_steps: 336
     steps_per_day: 24
     input_dim: 3
     output_dim: 1
@@ -306,8 +306,8 @@ ELECTRICITY:
 
 ETTH1:
   num_nodes: 7
-  in_steps: 12
-  out_steps: 12
+  in_steps: 96
+  out_steps: 336
 
   train_size: 0.6
   val_size: 0.2
@@ -327,8 +327,8 @@ ETTH1:
 
   model_args:
     num_nodes: 7
-    in_steps: 12
-    out_steps: 12
+    in_steps: 96
+    out_steps: 336
     steps_per_day: 24
     input_dim: 3
     output_dim: 1
@@ -345,8 +345,8 @@ ETTH1:
 
 ETTH2:
   num_nodes: 7
-  in_steps: 12
-  out_steps: 12
+  in_steps: 96
+  out_steps: 336
 
   train_size: 0.6
   val_size: 0.2
@@ -366,8 +366,8 @@ ETTH2:
 
   model_args:
     num_nodes: 7
-    in_steps: 12
-    out_steps: 12
+    in_steps: 96
+    out_steps: 336
     steps_per_day: 24
     input_dim: 3
     output_dim: 1
@@ -384,8 +384,8 @@ ETTH2:
 
 EXCHANGERATE:
   num_nodes: 8
-  in_steps: 12
-  out_steps: 12
+  in_steps: 96
+  out_steps: 336
 
   train_size: 0.7
   val_size: 0.1
@@ -405,8 +405,8 @@ EXCHANGERATE:
 
   model_args:
     num_nodes: 8
-    in_steps: 12
-    out_steps: 12
+    in_steps: 96
+    out_steps: 336
     steps_per_day: 1
     input_dim: 3
     output_dim: 1
@@ -423,7 +423,7 @@ EXCHANGERATE:
 
 KNOWAIRBTHSA:
   num_nodes: 228
-  in_steps: 12
+  in_steps: 96
   out_steps: 12
 
   train_size: 0.7
@@ -444,7 +444,7 @@ KNOWAIRBTHSA:
 
   model_args:
     num_nodes: 228
-    in_steps: 12
+    in_steps: 96
     out_steps: 12
     steps_per_day: 24
     input_dim: 3
@@ -462,7 +462,7 @@ KNOWAIRBTHSA:
 
 KNOWAIRYRD:
   num_nodes: 127
-  in_steps: 12
+  in_steps: 96
   out_steps: 12
 
   train_size: 0.7
@@ -483,7 +483,7 @@ KNOWAIRYRD:
 
   model_args:
     num_nodes: 127
-    in_steps: 12
+    in_steps: 96
     out_steps: 12
     steps_per_day: 24
     input_dim: 3
@@ -501,8 +501,8 @@ KNOWAIRYRD:
 
 WEATHER:
   num_nodes: 21
-  in_steps: 12
-  out_steps: 12
+  in_steps: 96
+  out_steps: 336
 
   train_size: 0.7
   val_size: 0.1
@@ -522,8 +522,8 @@ WEATHER:
 
   model_args:
     num_nodes: 21
-    in_steps: 12
-    out_steps: 12
+    in_steps: 96
+    out_steps: 336
     steps_per_day: 144
     input_dim: 3
     output_dim: 1

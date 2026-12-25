@@ -23,9 +23,10 @@ Testing reloads the weights with the lowest validation RMSE from the current run
 
 ## Dataset
 
-Each `configs/STGODE/<dataset>.yaml` specifies the dataset directory, split,
+Each `STGODE/configs/<dataset>.yaml` specifies the dataset directory, split,
 window sizes, batch size, graph and sampling frequency. The supplied configs
-use a 70/10/20 split and batches of 32. Use `--train-ratio 0.6 --valid-ratio 0.2
+use a 70/10/20 split and batches of 32. Traffic datasets use 12-step history
+and forecasts; KnowAir datasets use 96-step history and 12-step forecasts. Use `--train-ratio 0.6 --valid-ratio 0.2
 --batch-size 16` for the previous split and batch size.
 
 The shared `data.get_dataloader` reads `datasets/<dataset>/data.csv`.
