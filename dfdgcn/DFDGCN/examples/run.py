@@ -1,10 +1,14 @@
 import os
 import sys
 from argparse import ArgumentParser
+from pathlib import Path
 from types import ModuleType
 
-# TODO: remove it when basicts can be installed by pip
-sys.path.append(os.path.abspath(__file__ + "/../.."))
+# Keep the bundled BasicTS first, and expose the repository package used by
+# EasyTorch when it imports root-relative configuration paths from README.
+DFDGCN_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+sys.path[:0] = [str(DFDGCN_ROOT), str(PROJECT_ROOT)]
 import torch
 
 class _DisabledSummaryWriter:

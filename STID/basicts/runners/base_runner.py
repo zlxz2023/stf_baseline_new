@@ -2,6 +2,7 @@ import logging
 import os
 import sys
 import time
+import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, Optional
@@ -106,6 +107,15 @@ class BaseRunner(Runner):
             cfg (Dict): Configuration dictionary.
         """
 
+        # EasyTorch automatically resumes checkpoints in ckpt_save_dir.
+        # Allocate a fresh directory for every training invocation so previous
+        # weights, optimizer states and epoch counters cannot be restored.
+        run_id = datetime.now().strftime('%Y%m%d-%H%M%S') + '-' + uuid.uuid4().hex
+        self.ckpt_save_dir = str(self.checkpoint_dir / 'training_runs' / run_id)
+        Path(self.ckpt_save_dir).mkdir(parents=True, exist_ok=False)
+        cfg['TRAIN']['CKPT_SAVE_DIR'] = self.ckpt_save_dir
+        self.logger.info('Starting fresh training; automatic resume disabled. State directory: %s',
+                         self.ckpt_save_dir)
         super().init_training(cfg)
         if hasattr(cfg, 'TEST'):
             self.init_test(cfg)

@@ -39,6 +39,9 @@ checkpoints/
 runs/
 wandb/
 
+# Local tests (not included in version control)
+/tests/
+
 # Python caches and temporary files
 __pycache__/
 *.py[cod]
