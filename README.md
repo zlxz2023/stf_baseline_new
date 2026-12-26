@@ -206,6 +206,8 @@ python d2stgnn/main.py --dataset PEMS08
 
 ### DFDGCN
 
+每次运行从头训练，不自动续训。独立训练状态保存在 `runs/checkpoints/DFDGCN/<数据集>/training_runs/<唯一编号>/`，旧权重保留。
+
 ```shell
 python dfdgcn/DFDGCN/examples/run.py -c dfdgcn/DFDGCN/examples/DFDGCN/DFDGCN_KnowAir-BTHSA.py --gpus 0
 python dfdgcn/DFDGCN/examples/run.py -c dfdgcn/DFDGCN/examples/DFDGCN/DFDGCN_KnowAir-YRD.py --gpus 0

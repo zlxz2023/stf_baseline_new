@@ -24,7 +24,9 @@ Each run uses the repository's shared logger and AGCRN naming convention.
 - The lowest validation MAE updates `runs/checkpoints/DFDGCN/{dataset}/DFDGCN-{dataset}-YYYY-MM-DD-HH-mm-ss.pt`.
 
 The best checkpoint uses the EasyTorch format with weights under `model_state_dict`.
-EasyTorch keeps resume checkpoints and TensorBoard events in a configuration-specific subdirectory.
+Each invocation starts training from scratch without restoring previous weights, optimizer state or epoch counters.
+Training state is saved in a fresh `runs/checkpoints/DFDGCN/{dataset}/training_runs/{unique_id}/` directory.
+Existing checkpoints are retained; the best-model path above is unchanged.
 
 [![preprint](https://img.shields.io/static/v1?label=arXiv&message=2402.03885&color=B31B1B&logo=arXiv)](https://arxiv.org/abs/2312.11933 "DFDGCN")
 

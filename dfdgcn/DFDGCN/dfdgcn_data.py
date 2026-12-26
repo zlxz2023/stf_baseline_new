@@ -3,6 +3,7 @@
 import logging
 import math
 import sys
+import uuid
 from datetime import datetime
 from pathlib import Path
 
@@ -42,6 +43,17 @@ class DFDGCNRunner(BaseTimeSeriesForecastingRunner):
             f"{self.model_name}-{self.dataset_name}-{now:%Y-%m-%d-%H-%M-%S}.pt"
         )
         self.init_logger()
+
+    def init_training(self, cfg):
+        # EasyTorch restores checkpoints found in ckpt_save_dir automatically.
+        # Give each invocation an empty state directory before initialization.
+        run_id = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex
+        self.ckpt_save_dir = str(self.best_path.parent / "training_runs" / run_id)
+        Path(self.ckpt_save_dir).mkdir(parents=True, exist_ok=False)
+        cfg.TRAIN.CKPT_SAVE_DIR = self.ckpt_save_dir
+        self.logger.info("Starting fresh training; automatic resume disabled. State directory: %s",
+                         self.ckpt_save_dir)
+        super().init_training(cfg)
 
     @master_only
     def init_logger(self, **kwargs):
