@@ -4,8 +4,8 @@ mode: train
 data:
   dataset_dir: datasets/KnowAir-YRD
   train_val_test_ratio: [0.7, 0.1, 0.2]
-  input_len: 96
-  output_len: 12
+  input_len: 72
+  output_len: 72
   batch_size: 32
   shuffle: true
   num_workers: 0

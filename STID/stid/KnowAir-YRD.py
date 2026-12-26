@@ -14,8 +14,8 @@ from .arch import STID
 ############################## Hot Parameters ##############################
 # Dataset & Metrics configuration
 DATA_NAME = 'KnowAir-YRD'  # Dataset name
-INPUT_LEN = 96  # Length of input sequence
-OUTPUT_LEN = 12  # Length of output sequence
+INPUT_LEN = 72  # Length of input sequence
+OUTPUT_LEN = 72  # Length of output sequence
 TRAIN_VAL_TEST_RATIO = [0.7, 0.1, 0.2]  # Train/Validation/Test split ratios
 NORM_EACH_CHANNEL = False  # Whether to normalize each channel of the data
 RESCALE = True  # Whether to rescale the data
@@ -42,7 +42,7 @@ NUM_EPOCHS = 100
 ############################## General Configuration ##############################
 CFG = EasyDict()
 # General settings
-CFG.DESCRIPTION = 'STID on KnowAir-YRD with 96-step history and 12-step forecast'
+CFG.DESCRIPTION = 'STID on KnowAir-YRD with 72-step history and 72-step forecast'
 CFG.GPU_NUM = 1 # Number of GPUs to use (0 for CPU mode)
 # Runner
 CFG.RUNNER = SimpleTimeSeriesForecastingRunner
@@ -140,5 +140,5 @@ CFG.TEST.DATA.BATCH_SIZE = 32
 CFG.EVAL = EasyDict()
 
 # Evaluation parameters
-CFG.EVAL.HORIZONS = [3, 6, 12]
+CFG.EVAL.HORIZONS = [12, 24, 48, 72]
 CFG.EVAL.USE_GPU = True # Whether to use GPU for evaluation. Default: True

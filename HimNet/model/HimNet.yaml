@@ -385,8 +385,8 @@ EXCHANGERATE:
 
 KNOWAIRBTHSA:
   num_nodes: 228
-  in_steps: 96
-  out_steps: 12
+  in_steps: 72
+  out_steps: 72
 
   time_of_day: True
   day_of_week: True
@@ -408,7 +408,7 @@ KNOWAIRBTHSA:
     output_dim: 1
     tod_embedding_dim: 10
     dow_embedding_dim: 2
-    out_steps: 12
+    out_steps: 72
     hidden_dim: 96
     num_layers: 1
     cheb_k: 2
@@ -420,8 +420,8 @@ KNOWAIRBTHSA:
 
 KNOWAIRYRD:
   num_nodes: 127
-  in_steps: 96
-  out_steps: 12
+  in_steps: 72
+  out_steps: 72
 
   time_of_day: True
   day_of_week: True
@@ -443,7 +443,7 @@ KNOWAIRYRD:
     output_dim: 1
     tod_embedding_dim: 10
     dow_embedding_dim: 2
-    out_steps: 12
+    out_steps: 72
     hidden_dim: 96
     num_layers: 1
     cheb_k: 2
